@@ -209,9 +209,6 @@ const OrderDetail = () => {
       const res = await axios.get(`/api/bathaque/check/${bId}`);
       if (res.data.success) {
         setOrderBathaqueLoyalty(res.data.loyalty);
-        if ((res.data.loyalty?.wash_stamps || 0) >= 5) {
-          setSelectedOrderMethod('free');
-        }
       }
     } catch (e) {
       console.error('Failed to check Bathaque loyalty', e);
@@ -219,12 +216,15 @@ const OrderDetail = () => {
   };
 
   const handleApplyBathaqueToOrder = (result) => {
-    setOrderBathaqueLoyalty(result.loyalty);
-    if ((result.loyalty?.wash_stamps || 0) >= 5) {
-      setSelectedOrderMethod('free');
-      toast.success(`Bathaque Pass Applied: ${result.bathaque_id} - 100% FREE WASH ELIGIBLE! 🎁`);
+    const loyaltyObj = result.loyalty || result;
+    setOrderBathaqueLoyalty(loyaltyObj);
+    const totalStamps = Number(loyaltyObj?.wash_stamps || 0);
+    const pendingFree = loyaltyObj?.pending_free_washes ?? Math.floor(totalStamps / 5);
+    const cycleStamps = loyaltyObj?.current_stamps ?? (totalStamps % 5);
+    if (pendingFree > 0) {
+      toast.success(`Bathaque Pass Applied: ${result.bathaque_id} — ${pendingFree} pending free wash${pendingFree > 1 ? 'es' : ''} available (Optional) 🎁`);
     } else {
-      toast.success(`Bathaque Pass Applied: ${result.bathaque_id} (${result.loyalty?.wash_stamps || 0}/5 stamps)`);
+      toast.success(`Bathaque Pass Applied: ${result.bathaque_id} (${cycleStamps}/5 stamps)`);
     }
   };
 
@@ -235,12 +235,15 @@ const OrderDetail = () => {
       setOrder(ord);
       if (ord?.bathaque_loyalty) {
         setOrderBathaqueLoyalty(ord.bathaque_loyalty);
-        if ((ord.bathaque_loyalty.wash_stamps || 0) >= 5 && ord.payment_status !== 'paid' && ord.payment_status !== 'free') {
-          setSelectedOrderMethod('free');
-        }
+      } else if (ord?.customer_loyalty) {
+        setOrderBathaqueLoyalty(ord.customer_loyalty);
       } else if (ord?.bathaque_id) {
         fetchBathaqueLoyalty(ord.bathaque_id);
+      } else {
+        setOrderBathaqueLoyalty(null);
       }
+      // Always keep normal payment selected by default so free wash is strictly optional
+      setSelectedOrderMethod((prev) => (prev === 'free' ? 'cash' : prev));
     } catch (error) {
       toast.error('Failed to load order details');
     } finally {
@@ -332,7 +335,20 @@ const OrderDetail = () => {
   }
 
   const remainingAmount = parseFloat(order.total) - (order.payments?.reduce((sum, p) => sum + (p.status === 'completed' ? parseFloat(p.amount) : 0), 0) || 0);
-  const isEligibleForFree = (orderBathaqueLoyalty?.wash_stamps ?? order?.bathaque_loyalty?.wash_stamps ?? 0) >= 5;
+  const activeLoyalty = orderBathaqueLoyalty || order?.bathaque_loyalty || order?.customer_loyalty || null;
+  const totalLoyaltyStamps = Number(activeLoyalty?.wash_stamps || 0);
+  const pendingFreeWashes = activeLoyalty?.pending_free_washes ?? Math.floor(totalLoyaltyStamps / 5);
+  const currentCycleStamps = activeLoyalty?.current_stamps ?? (totalLoyaltyStamps % 5);
+  const isUnpaidStampedOrder =
+    Number(order.loyalty_stamped) > 0 &&
+    Number(order.loyalty_stamped) !== 3 &&
+    order.payment_status !== 'paid' &&
+    order.payment_status !== 'free';
+  const effectiveStampsForThisOrder = isUnpaidStampedOrder ? Math.max(0, totalLoyaltyStamps - 1) : totalLoyaltyStamps;
+  const redeemableFreeWashes = activeLoyalty?.redeemable_free_washes !== undefined
+    ? activeLoyalty.redeemable_free_washes
+    : Math.floor(effectiveStampsForThisOrder / 5);
+  const isEligibleForFree = redeemableFreeWashes > 0;
   const isCashOrder = !order.payments || order.payments.length === 0 || order.payments.every(p => p.method === 'cash');
   const isVipOrder = order.vip_booking_id !== null && order.vip_booking_id !== undefined;
   const isServiceCategory = (cat, name) => {
@@ -398,28 +414,35 @@ const OrderDetail = () => {
                 <p className="text-lg font-mono">{order.vehicle_plate}</p>
               </div>
             )}
-            {(order.bathaque_id || orderBathaqueLoyalty?.bathaque_id) && (
+            {(order.bathaque_id || orderBathaqueLoyalty?.bathaque_id || activeLoyalty) && (
               <div className="p-3 bg-red-50 border border-red-200 rounded-xl space-y-1">
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-bold text-red-800 uppercase tracking-wider">
-                    Bathaque Loyalty Pass:
+                    {(order.bathaque_id || orderBathaqueLoyalty?.bathaque_id) ? 'Bathaque Loyalty Pass:' : 'Customer Loyalty:'}
                   </span>
-                  <span className="font-mono font-black text-red-700 text-sm">
-                    {order.bathaque_id || orderBathaqueLoyalty?.bathaque_id}
-                  </span>
-                </div>
-                <div className="flex items-center justify-between text-xs text-red-900 font-bold">
-                  <span>Wash Stamps: {orderBathaqueLoyalty?.wash_stamps ?? order.bathaque_loyalty?.wash_stamps ?? 0} / 5</span>
-                  {isEligibleForFree ? (
-                    <span className="px-2 py-0.5 bg-amber-200 text-amber-900 rounded-full text-[11px] font-black border border-amber-400 animate-pulse">
-                      🎁 6th Wash is FREE!
-                    </span>
-                  ) : (
-                    <span className="text-gray-500 font-normal">
-                      {5 - (orderBathaqueLoyalty?.wash_stamps ?? order.bathaque_loyalty?.wash_stamps ?? 0)} more wash(es) to free
+                  {(order.bathaque_id || orderBathaqueLoyalty?.bathaque_id) && (
+                    <span className="font-mono font-black text-red-700 text-sm">
+                      {order.bathaque_id || orderBathaqueLoyalty?.bathaque_id}
                     </span>
                   )}
                 </div>
+                <div className="flex items-center justify-between text-xs text-red-900 font-bold">
+                  <span>Wash Stamps: {currentCycleStamps} / 5</span>
+                  {pendingFreeWashes > 0 ? (
+                    <span className="px-2 py-0.5 bg-amber-200 text-amber-900 rounded-full text-[11px] font-black border border-amber-400">
+                      🎁 {pendingFreeWashes} Pending Free Wash{pendingFreeWashes > 1 ? 'es' : ''}
+                    </span>
+                  ) : (
+                    <span className="text-gray-500 font-normal">
+                      {5 - currentCycleStamps} more wash(es) to free
+                    </span>
+                  )}
+                </div>
+                {isUnpaidStampedOrder && pendingFreeWashes > redeemableFreeWashes && (
+                  <p className="text-[10px] text-amber-800 font-medium">
+                    ℹ️ Free wash earned from this 5th paid wash will be available on the next visit.
+                  </p>
+                )}
               </div>
             )}
             {getCleanNote(order.notes) && (
@@ -648,30 +671,30 @@ const OrderDetail = () => {
               <div className="w-full bg-slate-50 p-4 rounded-xl border border-slate-200">
                 <h3 className="font-semibold mb-3">Record Manual Payment</h3>
                 <div className="w-full space-y-4">
-                  {/* Bathaque 5-Stamps Free Wash Alert */}
+                  {/* Optional Pending Free Wash Alert */}
                   {isEligibleForFree && (
-                    <div className="p-3 bg-gradient-to-r from-amber-500/15 to-yellow-500/25 border-2 border-amber-400 rounded-xl flex items-center justify-between">
+                    <div className="p-3 bg-gradient-to-r from-amber-500/15 to-yellow-500/25 border-2 border-amber-400 rounded-xl flex items-center justify-between gap-3">
                       <div className="flex items-center gap-2">
                         <span className="text-2xl">🎁</span>
                         <div>
                           <p className="text-xs font-black text-amber-900 uppercase">
-                            Eligible for 100% Free Wash!
+                            {redeemableFreeWashes} Pending Free Wash{redeemableFreeWashes > 1 ? 'es' : ''} Available (Optional)
                           </p>
                           <p className="text-[11px] text-amber-800">
-                            Bathaque ID ({orderBathaqueLoyalty?.bathaque_id || order.bathaque_id}) has completed 5 wash stamps.
+                            Only apply if the customer wants to use a free wash now. Otherwise pay normally to keep it pending for later.
                           </p>
                         </div>
                       </div>
                       <button
                         type="button"
-                        onClick={() => setSelectedOrderMethod('free')}
-                        className={`px-3 py-1.5 rounded-lg text-xs font-black shadow transition ${
+                        onClick={() => setSelectedOrderMethod(selectedOrderMethod === 'free' ? 'cash' : 'free')}
+                        className={`px-3 py-1.5 rounded-lg text-xs font-black shadow transition shrink-0 ${
                           selectedOrderMethod === 'free'
-                            ? 'bg-amber-600 text-white shadow-amber-300'
+                            ? 'bg-amber-600 text-white shadow-amber-300 hover:bg-amber-700'
                             : 'bg-white text-amber-800 border border-amber-400 hover:bg-amber-100'
                         }`}
                       >
-                        {selectedOrderMethod === 'free' ? '✓ Free Wash Selected' : 'Apply Free Wash'}
+                        {selectedOrderMethod === 'free' ? '✓ Using Free Wash (Keep Pending)' : '🎁 Use Free Wash'}
                       </button>
                     </div>
                   )}
@@ -704,7 +727,7 @@ const OrderDetail = () => {
                         <option value="multiple">🔀 Multiple Payments (Split)</option>
                         {isEligibleForFree && (
                           <option value="free" className="text-amber-800 font-black bg-amber-100">
-                            🎁 Free Wash (Bathaque Loyalty - 5 Stamps Completed)
+                            🎁 Use Free Wash ({redeemableFreeWashes} Pending Available)
                           </option>
                         )}
                       </select>
@@ -810,10 +833,15 @@ const OrderDetail = () => {
                             ].filter(s => s.amount > 0);
                           }
 
-                          await axios.post('/api/payments/manual', payload);
-                          toast.success(isFree ? 'Free Wash redeemed and order completed! 🎉' : 'Payment recorded successfully');
+                          const payRes = await axios.post('/api/payments/manual', payload);
+                          toast.success(
+                            isFree
+                              ? (payRes.data?.message || 'Free Wash redeemed and order completed! 🎉')
+                              : 'Payment recorded successfully'
+                          );
                           setShowPayment(false);
                           setPaymentDiscount(0);
+                          setSelectedOrderMethod('cash');
                           fetchOrder();
                         } catch (err) {
                           toast.error(err.response?.data?.message || 'Failed to record payment');
@@ -1281,6 +1309,7 @@ const OrderDetail = () => {
       {/* Bathaque Loyalty Scan Modal */}
       {showBathaqueScanModal && (
         <BathaqueScanModal
+          isOpen={showBathaqueScanModal}
           onClose={() => setShowBathaqueScanModal(false)}
           onApply={handleApplyBathaqueToOrder}
         />

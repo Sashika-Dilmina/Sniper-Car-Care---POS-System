@@ -53,21 +53,31 @@ async function getBathaqueLoyalty(connOrPool, bathaqueId) {
     return {
       bathaque_id: cleanId,
       wash_stamps: 0,
+      current_stamps: 0,
       total_washes: 0,
       free_washes_earned: 0,
       free_washes_redeemed: 0,
+      pending_free_washes: 0,
+      available_free_washes: 0,
       is_free_eligible: false,
+      is_eligible_for_free: false,
       stamps_needed: 5
     };
   }
 
   const row = rows[0];
   const stamps = Number(row.wash_stamps) || 0;
+  const pendingFreeWashes = Math.floor(stamps / 5);
+  const currentStamps = stamps % 5;
   return {
     ...row,
     wash_stamps: stamps,
-    is_free_eligible: stamps >= 5,
-    stamps_needed: Math.max(0, 5 - stamps)
+    current_stamps: currentStamps,
+    pending_free_washes: pendingFreeWashes,
+    available_free_washes: pendingFreeWashes,
+    is_free_eligible: pendingFreeWashes > 0,
+    is_eligible_for_free: pendingFreeWashes > 0,
+    stamps_needed: 5 - currentStamps
   };
 }
 
@@ -78,7 +88,7 @@ async function incrementBathaqueStamp(connOrPool, bathaqueId) {
   await ensureBathaqueLoyalty(connection, cleanId);
 
   const [rows] = await connection.query(
-    'SELECT wash_stamps, total_washes, free_washes_earned FROM bathaque_loyalty WHERE bathaque_id = ? FOR UPDATE',
+    'SELECT wash_stamps, total_washes, free_washes_earned, free_washes_redeemed FROM bathaque_loyalty WHERE bathaque_id = ? FOR UPDATE',
     [cleanId]
   );
 
@@ -87,18 +97,15 @@ async function incrementBathaqueStamp(connOrPool, bathaqueId) {
   let stamps = Number(rows[0].wash_stamps) || 0;
   let totalWashes = Number(rows[0].total_washes) || 0;
   let freeEarned = Number(rows[0].free_washes_earned) || 0;
+  const freeRedeemed = Number(rows[0].free_washes_redeemed) || 0;
   let freeWashEarnedThisTime = false;
-  let stampIncremented = false;
+  const stampIncremented = true;
 
   totalWashes += 1;
-
-  if (stamps < 5) {
-    stamps += 1;
-    stampIncremented = true;
-    if (stamps === 5) {
-      freeEarned += 1;
-      freeWashEarnedThisTime = true;
-    }
+  stamps += 1;
+  if (stamps % 5 === 0) {
+    freeEarned += 1;
+    freeWashEarnedThisTime = true;
   }
 
   await connection.query(
@@ -106,14 +113,23 @@ async function incrementBathaqueStamp(connOrPool, bathaqueId) {
     [stamps, totalWashes, freeEarned, cleanId]
   );
 
+  const pendingFreeWashes = Math.floor(stamps / 5);
+  const currentStamps = stamps % 5;
+
   return {
     bathaque_id: cleanId,
     wash_stamps: stamps,
+    current_stamps: currentStamps,
     total_washes: totalWashes,
     free_washes_earned: freeEarned,
+    free_washes_redeemed: freeRedeemed,
+    pending_free_washes: pendingFreeWashes,
+    available_free_washes: pendingFreeWashes,
     free_wash_earned_now: freeWashEarnedThisTime,
     stamp_incremented: stampIncremented,
-    is_free_eligible: stamps >= 5
+    is_free_eligible: pendingFreeWashes > 0,
+    is_eligible_for_free: pendingFreeWashes > 0,
+    stamps_needed: 5 - currentStamps
   };
 }
 
@@ -122,7 +138,7 @@ async function decrementBathaqueStamp(connOrPool, bathaqueId, options = {}) {
   if (!cleanId) return null;
 
   const [rows] = await connection.query(
-    'SELECT wash_stamps, total_washes, free_washes_earned FROM bathaque_loyalty WHERE bathaque_id = ? FOR UPDATE',
+    'SELECT wash_stamps, total_washes, free_washes_earned, free_washes_redeemed FROM bathaque_loyalty WHERE bathaque_id = ? FOR UPDATE',
     [cleanId]
   );
 
@@ -131,13 +147,14 @@ async function decrementBathaqueStamp(connOrPool, bathaqueId, options = {}) {
   let stamps = Number(rows[0].wash_stamps) || 0;
   let totalWashes = Number(rows[0].total_washes) || 0;
   let freeEarned = Number(rows[0].free_washes_earned) || 0;
+  const freeRedeemed = Number(rows[0].free_washes_redeemed) || 0;
 
   totalWashes = Math.max(0, totalWashes - 1);
 
   if (options.decrementStamp !== false && stamps > 0) {
-    const wasFive = stamps === 5;
+    const wasMultipleOfFive = stamps % 5 === 0;
     stamps = Math.max(0, stamps - 1);
-    if ((options.decrementFreeEarned || (options.stampCode === 1 && wasFive)) && freeEarned > 0) {
+    if ((options.decrementFreeEarned || (options.stampCode === 1 && wasMultipleOfFive)) && freeEarned > 0) {
       freeEarned = Math.max(0, freeEarned - 1);
     }
   }
@@ -147,12 +164,21 @@ async function decrementBathaqueStamp(connOrPool, bathaqueId, options = {}) {
     [stamps, totalWashes, freeEarned, cleanId]
   );
 
+  const pendingFreeWashes = Math.floor(stamps / 5);
+  const currentStamps = stamps % 5;
+
   return {
     bathaque_id: cleanId,
     wash_stamps: stamps,
+    current_stamps: currentStamps,
     total_washes: totalWashes,
     free_washes_earned: freeEarned,
-    is_free_eligible: stamps >= 5
+    free_washes_redeemed: freeRedeemed,
+    pending_free_washes: pendingFreeWashes,
+    available_free_washes: pendingFreeWashes,
+    is_free_eligible: pendingFreeWashes > 0,
+    is_eligible_for_free: pendingFreeWashes > 0,
+    stamps_needed: 5 - currentStamps
   };
 }
 
@@ -163,7 +189,7 @@ async function redeemBathaqueFreeWash(connOrPool, bathaqueId) {
   await ensureBathaqueLoyalty(connection, cleanId);
 
   const [rows] = await connection.query(
-    'SELECT wash_stamps, total_washes, free_washes_redeemed FROM bathaque_loyalty WHERE bathaque_id = ? FOR UPDATE',
+    'SELECT wash_stamps, total_washes, free_washes_earned, free_washes_redeemed FROM bathaque_loyalty WHERE bathaque_id = ? FOR UPDATE',
     [cleanId]
   );
 
@@ -171,23 +197,34 @@ async function redeemBathaqueFreeWash(connOrPool, bathaqueId) {
 
   let stamps = Number(rows[0].wash_stamps) || 0;
   let totalWashes = Number(rows[0].total_washes) || 0;
+  const freeEarned = Number(rows[0].free_washes_earned) || 0;
   let redeemed = Number(rows[0].free_washes_redeemed) || 0;
 
   totalWashes += 1;
   redeemed += 1;
-  stamps = 0; // Reset cycle back to 0 for next 5 washes
+  // Deduct ONLY 5 stamps (1 free wash), preserving any other pending free washes & in-progress stamps
+  stamps = stamps >= 5 ? stamps - 5 : 0;
 
   await connection.query(
     'UPDATE bathaque_loyalty SET wash_stamps = ?, total_washes = ?, free_washes_redeemed = ?, last_wash_at = CURRENT_TIMESTAMP WHERE bathaque_id = ?',
     [stamps, totalWashes, redeemed, cleanId]
   );
 
+  const pendingFreeWashes = Math.floor(stamps / 5);
+  const currentStamps = stamps % 5;
+
   return {
     bathaque_id: cleanId,
     wash_stamps: stamps,
+    current_stamps: currentStamps,
     total_washes: totalWashes,
+    free_washes_earned: freeEarned,
     free_washes_redeemed: redeemed,
-    is_free_eligible: false
+    pending_free_washes: pendingFreeWashes,
+    available_free_washes: pendingFreeWashes,
+    is_free_eligible: pendingFreeWashes > 0,
+    is_eligible_for_free: pendingFreeWashes > 0,
+    stamps_needed: 5 - currentStamps
   };
 }
 
@@ -227,13 +264,25 @@ async function awardLoyaltyStampsForOrder(connOrPool, orderId) {
       }
     }
 
-    // 1. If order was marked as free wash, redeem/reset Bathaque loyalty
-    if ((order.payment_status === 'free' || parseFloat(order.total) === 0) && targetBathaqueId) {
-      await redeemBathaqueFreeWash(connection, targetBathaqueId);
-      try {
-        await connection.query('UPDATE orders SET loyalty_stamped = 1 WHERE id = ?', [orderId]);
-      } catch (stampErr) {
-        // column may not exist yet in older schema
+    // 1. If order was marked as free wash, redeem 1 pending free wash (deduct 5 stamps)
+    if (order.payment_status === 'free' || parseFloat(order.total) === 0) {
+      if (targetBathaqueId) {
+        await redeemBathaqueFreeWash(connection, targetBathaqueId);
+      }
+      if (targetCustomerId) {
+        try {
+          const { resetWashStamps } = require('./loyaltyStamps');
+          await resetWashStamps(connection, targetCustomerId);
+        } catch (lErr) {
+          console.error('[Loyalty] Error deducting loyalty stamp on free wash:', lErr.message);
+        }
+      }
+      if (targetBathaqueId || targetCustomerId) {
+        try {
+          await connection.query('UPDATE orders SET loyalty_stamped = 1 WHERE id = ?', [orderId]);
+        } catch (stampErr) {
+          // column may not exist yet in older schema
+        }
       }
       return;
     }

@@ -14,6 +14,7 @@ const getCustomers = asyncHandler(async (req, res) => {
            COALESCE(SUM(o.total), 0) as total_spent,
            COALESCE(l.points, 0) as loyalty_points,
            COALESCE(bl.wash_stamps, l.wash_stamps, 0) as wash_stamps,
+           FLOOR(COALESCE(bl.wash_stamps, l.wash_stamps, 0) / 5) as pending_free_washes,
            (
              SELECT p2.method 
              FROM payments p2 
@@ -78,6 +79,7 @@ const getCustomer = asyncHandler(async (req, res) => {
     SELECT c.*, 
            COALESCE(l.points, 0) as loyalty_points,
            COALESCE(bl.wash_stamps, l.wash_stamps, 0) as wash_stamps,
+           FLOOR(COALESCE(bl.wash_stamps, l.wash_stamps, 0) / 5) as pending_free_washes,
            COALESCE(bl.total_washes, 0) as bathaque_total_washes,
            COALESCE(bl.free_washes_earned, 0) as bathaque_free_washes_earned,
            COALESCE(bl.free_washes_redeemed, 0) as bathaque_free_washes_redeemed
@@ -129,14 +131,21 @@ const getCustomer = asyncHandler(async (req, res) => {
   }
 
   if (!bathaqueLoyalty) {
+    const custTotalStamps = Number(customer.wash_stamps) || 0;
+    const custPendingFree = Math.floor(custTotalStamps / 5);
+    const custCycleStamps = custTotalStamps % 5;
     bathaqueLoyalty = {
       bathaque_id: customer.bathaque_id,
-      wash_stamps: customer.wash_stamps || 0,
+      wash_stamps: custTotalStamps,
+      current_stamps: custCycleStamps,
       total_washes: customer.bathaque_total_washes || 0,
       free_washes_earned: customer.bathaque_free_washes_earned || 0,
       free_washes_redeemed: customer.bathaque_free_washes_redeemed || 0,
-      is_eligible_for_free: (customer.wash_stamps || 0) >= 5,
-      is_free_eligible: (customer.wash_stamps || 0) >= 5
+      pending_free_washes: custPendingFree,
+      available_free_washes: custPendingFree,
+      is_eligible_for_free: custPendingFree > 0,
+      is_free_eligible: custPendingFree > 0,
+      stamps_needed: 5 - custCycleStamps
     };
   }
 

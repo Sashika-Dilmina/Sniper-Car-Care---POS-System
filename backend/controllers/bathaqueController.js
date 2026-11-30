@@ -38,9 +38,12 @@ const checkBathaque = asyncHandler(async (req, res) => {
     success: true,
     bathaque_id,
     wash_stamps: loyalty.wash_stamps,
+    current_stamps: loyalty.current_stamps,
     total_washes: loyalty.total_washes,
     free_washes_earned: loyalty.free_washes_earned,
     free_washes_redeemed: loyalty.free_washes_redeemed,
+    pending_free_washes: loyalty.pending_free_washes,
+    available_free_washes: loyalty.available_free_washes,
     is_free_eligible: loyalty.is_free_eligible,
     stamps_needed: loyalty.stamps_needed,
     customers_count: customers.length,
@@ -94,9 +97,11 @@ const awardStamp = asyncHandler(async (req, res) => {
 
   res.json({
     success: true,
-    message: loyalty.free_wash_earned_now 
-      ? '🎉 5th stamp added! Next (6th) wash is 100% FREE!' 
-      : `✓ Stamp added successfully! (${loyalty.wash_stamps}/5 stamps)`,
+    message: loyalty.free_wash_earned_now
+      ? `🎉 Free Wash Earned! Customer now has ${loyalty.pending_free_washes} pending free wash(es) ready to use anytime.`
+      : loyalty.pending_free_washes > 0
+        ? `✓ Stamp added! (${loyalty.current_stamps}/5 stamps · ${loyalty.pending_free_washes} pending free wash(es))`
+        : `✓ Stamp added successfully! (${loyalty.current_stamps}/5 stamps)`,
     loyalty
   });
 });

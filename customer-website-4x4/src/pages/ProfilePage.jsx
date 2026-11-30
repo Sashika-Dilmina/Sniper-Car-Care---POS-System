@@ -140,17 +140,22 @@ const ProfilePage = () => {
                 </div>
 
                 {/* 5-Slot Stamp Visual */}
+                {(() => {
+                  const totalStamps = Number(customerData.customer.wash_stamps) || 0;
+                  const pendingFree = customerData.customer.pending_free_washes ?? Math.floor(totalStamps / 5);
+                  const cycleStamps = customerData.customer.current_stamps ?? (totalStamps % 5);
+                  return (
                 <div className="bg-gray-900/80 border border-gray-800 p-4 rounded-2xl space-y-3">
                   <div className="flex justify-between items-center text-xs">
                     <span className="font-bold text-gray-300 uppercase tracking-wider">Punch Card</span>
                     <span className="font-black text-red-400">
-                      {customerData.customer.wash_stamps || 0} / 5 Stamps
+                      {cycleStamps} / 5 Stamps
                     </span>
                   </div>
 
                   <div className="grid grid-cols-6 gap-2">
                     {[1, 2, 3, 4, 5].map((st) => {
-                      const earned = (customerData.customer.wash_stamps || 0) >= st;
+                      const earned = cycleStamps >= st;
                       return (
                         <div
                           key={st}
@@ -166,31 +171,33 @@ const ProfilePage = () => {
                     })}
                     <div
                       className={`aspect-square rounded-xl flex items-center justify-center text-xs font-bold border transition ${
-                        (customerData.customer.wash_stamps || 0) >= 5
-                          ? 'bg-amber-500 border-amber-400 text-white shadow-lg animate-pulse'
+                        pendingFree > 0
+                          ? 'bg-amber-500 border-amber-400 text-white shadow-lg'
                           : 'bg-gray-800/50 border-gray-700 text-gray-500'
                       }`}
-                      title="6th Wash is 100% Free"
+                      title="Pending Free Washes"
                     >
-                      🎁
+                      {pendingFree > 0 ? `🎁${pendingFree}` : '🎁'}
                     </div>
                   </div>
 
-                  {(customerData.customer.wash_stamps || 0) >= 5 ? (
+                  {pendingFree > 0 ? (
                     <div className="p-2.5 bg-amber-500/20 border border-amber-400/60 rounded-xl text-center">
                       <p className="text-xs font-black text-amber-300">
-                        🎉 You've earned a 100% FREE Wash!
+                        🎁 You have {pendingFree} Pending Free Wash{pendingFree > 1 ? 'es' : ''}!
                       </p>
                       <p className="text-[10px] text-amber-200 mt-0.5">
-                        Show this QR code at checkout to claim your free service.
+                        Use anytime at checkout, or pay normally to save and earn more ({5 - cycleStamps} more wash(es) for your next free wash).
                       </p>
                     </div>
                   ) : (
                     <p className="text-[11px] text-gray-400 text-center">
-                      {5 - (customerData.customer.wash_stamps || 0)} more wash(es) until your FREE 6th wash!
+                      {5 - cycleStamps} more wash(es) until your next FREE wash!
                     </p>
                   )}
                 </div>
+                  );
+                })()}
 
                 {/* Download Pass Image Action Button */}
                 <button

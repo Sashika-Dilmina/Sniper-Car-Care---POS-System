@@ -879,11 +879,20 @@ const CustomersContent = () => {
                         <span className="px-2 py-1 text-xs rounded-full bg-yellow-100 text-yellow-800 w-max">
                           {customer.loyalty_points || 0} pts
                         </span>
-                        <span className={`px-2 py-1 text-xs rounded-full w-max font-bold ${
-                          (customer.wash_stamps || 0) >= 5 ? 'bg-green-100 text-green-800 border border-green-300' : 'bg-indigo-100 text-indigo-800'
-                        }`}>
-                          {(customer.wash_stamps || 0) >= 5 ? '🎉 6th Free Wash Ready!' : `${customer.wash_stamps || 0}/5 Stamps`}
-                        </span>
+                        {(() => {
+                          const totalStamps = Number(customer.wash_stamps) || 0;
+                          const pendingFree = customer.pending_free_washes ?? Math.floor(totalStamps / 5);
+                          const cycleStamps = totalStamps % 5;
+                          return (
+                            <span className={`px-2 py-1 text-xs rounded-full w-max font-bold ${
+                              pendingFree > 0 ? 'bg-green-100 text-green-800 border border-green-300' : 'bg-indigo-100 text-indigo-800'
+                            }`}>
+                              {pendingFree > 0
+                                ? `🎁 ${pendingFree} Free Pending · ${cycleStamps}/5`
+                                : `${cycleStamps}/5 Stamps`}
+                            </span>
+                          );
+                        })()}
                       </div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap">

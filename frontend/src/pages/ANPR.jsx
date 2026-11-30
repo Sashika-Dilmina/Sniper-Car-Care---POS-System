@@ -340,7 +340,12 @@ const ANPR = () => {
                     </div>
                     <div>
                       <p className="text-[11px] font-bold text-blue-200 uppercase tracking-wider">Loyalty / Stamps</p>
-                      <p className="text-sm font-bold mt-0.5">{selectedDetection.loyalty_points || 0} pts | {selectedDetection.wash_stamps || 0}/5 Stamps</p>
+                      <p className="text-sm font-bold mt-0.5">
+                        {selectedDetection.loyalty_points || 0} pts | {(Number(selectedDetection.wash_stamps) || 0) % 5}/5 Stamps
+                        {Math.floor((Number(selectedDetection.wash_stamps) || 0) / 5) > 0 && (
+                          ` | 🎁 ${Math.floor((Number(selectedDetection.wash_stamps) || 0) / 5)} Free Pending`
+                        )}
+                      </p>
                     </div>
                     <div>
                       <p className="text-[11px] font-bold text-blue-200 uppercase tracking-wider">Orders / Spent</p>

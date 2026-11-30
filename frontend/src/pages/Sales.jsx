@@ -233,8 +233,14 @@ const Sales = () => {
     }
     const loyaltyObj = result.loyalty || result;
     setBathaqueLoyalty(loyaltyObj);
-    const stamps = loyaltyObj?.wash_stamps ?? result.wash_stamps ?? 0;
-    toast.success(`Bathaque Pass Applied: ${result.bathaque_id} (${stamps}/5 stamps)`);
+    const totalStamps = Number(loyaltyObj?.wash_stamps ?? result.wash_stamps ?? 0);
+    const pendingFree = loyaltyObj?.pending_free_washes ?? Math.floor(totalStamps / 5);
+    const cycleStamps = loyaltyObj?.current_stamps ?? (totalStamps % 5);
+    toast.success(
+      pendingFree > 0
+        ? `Bathaque Pass Applied: ${result.bathaque_id} (${pendingFree} pending free wash${pendingFree > 1 ? 'es' : ''} · ${cycleStamps}/5 stamps)`
+        : `Bathaque Pass Applied: ${result.bathaque_id} (${cycleStamps}/5 stamps)`
+    );
   };
 
   // Poll real-time mobile scanner queue every 5 seconds while in POS terminal tab
@@ -461,6 +467,11 @@ const Sales = () => {
     return isNaN(num) ? 0 : num;
   };
 
+  // Compute unified loyalty state for selected customer (Bathaque pool or standard wash_stamps)
+  const customerTotalStamps = Number(bathaqueLoyalty?.wash_stamps ?? selectedCustomer?.wash_stamps ?? 0);
+  const customerPendingFreeWashes = bathaqueLoyalty?.pending_free_washes ?? Math.floor(customerTotalStamps / 5);
+  const customerCycleStamps = bathaqueLoyalty?.current_stamps ?? (customerTotalStamps % 5);
+
   // Calculate Cart Totals
   const subtotal = cart.reduce((sum, item) => sum + (parsePriceNum(item.price) * (item.quantity || 1)), 0);
   const discountVal = parseFloat(discount) || 0;
@@ -499,7 +510,7 @@ const Sales = () => {
         price: parseFloat(item.price)
       }));
 
-      const isFree = paymentMethod === 'free';
+      const isFree = !hasServiceInCart && paymentMethod === 'free';
       const finalDiscountVal = (hasServiceInCart || isFree) ? 0 : discountVal;
       const finalOrderTotal = isFree ? 0 : (hasServiceInCart ? subtotal : total);
       const activeBathaqueId = selectedCustomer?.bathaque_id || bathaqueLoyalty?.bathaque_id || null;
@@ -510,7 +521,7 @@ const Sales = () => {
         items: orderItems,
         total: finalOrderTotal,
         discount: finalDiscountVal,
-        payment_method: paymentMethod
+        payment_method: hasServiceInCart ? 'cash' : paymentMethod
       };
 
       const orderResponse = await axios.post('/api/orders', orderData);
@@ -1176,23 +1187,27 @@ const Sales = () => {
                     <span className="text-3xl">🚗</span>
                   </div>
 
-                  {/* Bathaque Loyalty Punch Card Visual */}
-                  {(selectedCustomer.bathaque_id || bathaqueLoyalty) && (
+                  {/* Bathaque / Customer Loyalty Punch Card Visual */}
+                  {(selectedCustomer.bathaque_id || bathaqueLoyalty || customerTotalStamps > 0) && (
                     <div className="pt-2 border-t border-primary-200/60 space-y-2">
                       <div className="flex items-center justify-between">
                         <span className="text-[11px] font-bold text-gray-700 uppercase tracking-wider flex items-center gap-1.5">
                           <span className="w-2 h-2 rounded-full bg-red-600"></span>
-                          Bathaque: <span className="font-mono text-red-600 font-extrabold">{selectedCustomer.bathaque_id || bathaqueLoyalty?.bathaque_id}</span>
+                          {(selectedCustomer.bathaque_id || bathaqueLoyalty?.bathaque_id) ? (
+                            <>Bathaque: <span className="font-mono text-red-600 font-extrabold">{selectedCustomer.bathaque_id || bathaqueLoyalty?.bathaque_id}</span></>
+                          ) : (
+                            <>Wash Loyalty</>
+                          )}
                         </span>
                         <span className="text-[11px] font-extrabold text-gray-800">
-                          {bathaqueLoyalty?.wash_stamps || 0} / 5 Stamps
+                          {customerCycleStamps} / 5 Stamps
                         </span>
                       </div>
 
                       {/* Mini 5-Stamp + Free row */}
                       <div className="grid grid-cols-6 gap-1.5">
                         {[1, 2, 3, 4, 5].map(st => {
-                          const done = (bathaqueLoyalty?.wash_stamps || 0) >= st;
+                          const done = customerCycleStamps >= st;
                           return (
                             <div
                               key={st}
@@ -1208,28 +1223,28 @@ const Sales = () => {
                         })}
                         <div
                           className={`py-1 rounded-lg text-center text-xs font-black border transition ${
-                            (bathaqueLoyalty?.wash_stamps || 0) >= 5
-                              ? 'bg-amber-500 text-white border-amber-600 shadow animate-pulse'
+                            customerPendingFreeWashes > 0
+                              ? 'bg-amber-500 text-white border-amber-600 shadow'
                               : 'bg-white text-gray-400 border-dashed border-gray-300'
                           }`}
-                          title="6th Wash is Free"
+                          title="Pending Free Washes"
                         >
-                          🎁
+                          {customerPendingFreeWashes > 0 ? `🎁${customerPendingFreeWashes}` : '🎁'}
                         </div>
                       </div>
 
-                      {(bathaqueLoyalty?.wash_stamps || 0) >= 5 ? (
+                      {customerPendingFreeWashes > 0 ? (
                         <div className="p-2 bg-amber-100 border border-amber-300 rounded-lg text-center">
                           <p className="text-xs font-black text-amber-900">
-                            🎉 6th Wash is 100% FREE!
+                            🎁 {customerPendingFreeWashes} Pending Free Wash{customerPendingFreeWashes > 1 ? 'es' : ''} Available!
                           </p>
                           <p className="text-[10px] text-amber-800">
-                            Select "🎁 Free Wash" in Payment Method below to redeem.
+                            Optional: Redeem at payment or pay normally to keep pending ({5 - customerCycleStamps} more wash(es) for next free wash).
                           </p>
                         </div>
                       ) : (
                         <p className="text-[10px] text-gray-500 text-center">
-                          {5 - (bathaqueLoyalty?.wash_stamps || 0)} more wash(es) until FREE 6th wash.
+                          {5 - customerCycleStamps} more wash(es) until FREE 6th wash.
                         </p>
                       )}
                     </div>
@@ -1433,13 +1448,13 @@ const Sales = () => {
                   {/* Payment Method */}
                   <div>
                     <label className="block text-sm font-bold text-gray-700 mb-1.5">Payment Method</label>
-                    <div className={`grid ${bathaqueLoyalty?.wash_stamps >= 5 ? 'grid-cols-5' : 'grid-cols-4'} gap-2`}>
+                    <div className={`grid ${customerPendingFreeWashes > 0 ? 'grid-cols-5' : 'grid-cols-4'} gap-2`}>
                       {[
                         { key: 'cash', label: '💵 Cash' },
                         { key: 'card', label: '💳 Card' },
                         { key: 'multiple', label: '🔀 Multiple' },
                         { key: 'credit', label: '🏦 Credit' },
-                        ...(bathaqueLoyalty?.wash_stamps >= 5 ? [{ key: 'free', label: '🎁 Free' }] : [])
+                        ...(customerPendingFreeWashes > 0 ? [{ key: 'free', label: `🎁 Free (${customerPendingFreeWashes})` }] : [])
                       ].map(pm => (
                         <button
                           key={pm.key}

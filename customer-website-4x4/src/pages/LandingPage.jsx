@@ -67,8 +67,10 @@ const SniperBrandLogo = ({ variant = 'header' }) => {
 };
 
 const LoyaltyProgress = ({ washStamps = 0 }) => {
-  const filled = Math.min(Math.max(washStamps, 0), 5);
-  const freeReady = washStamps >= 5;
+  const totalStamps = Math.max(Number(washStamps) || 0, 0);
+  const filled = totalStamps % 5;
+  const pendingFree = Math.floor(totalStamps / 5);
+  const freeReady = pendingFree > 0;
 
   return (
     <div className="relative w-full">

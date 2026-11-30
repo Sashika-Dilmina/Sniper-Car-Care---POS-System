@@ -9,7 +9,9 @@ const BathaqueQRModal = ({ customer, onClose }) => {
 
   const bathaqueId = customer?.bathaque_id || '';
   const washStamps = Number(customer?.wash_stamps) || 0;
-  const isFreeReady = washStamps >= 5;
+  const pendingFreeWashes = Math.floor(washStamps / 5);
+  const currentCycleStamps = washStamps % 5;
+  const isFreeReady = pendingFreeWashes > 0;
 
   useEffect(() => {
     if (bathaqueId) {
@@ -194,14 +196,16 @@ const BathaqueQRModal = ({ customer, onClose }) => {
               <div className="flex justify-between items-center text-xs font-bold">
                 <span className="text-gray-700 uppercase tracking-wider">Wash Punch Card (5+1)</span>
                 <span className={isFreeReady ? "text-green-600 font-extrabold" : "text-red-600 font-extrabold"}>
-                  {washStamps >= 5 ? '6th Wash is FREE!' : `${washStamps} / 5 Washes`}
+                  {isFreeReady
+                    ? `🎁 ${pendingFreeWashes} Free Pending · ${currentCycleStamps}/5`
+                    : `${currentCycleStamps} / 5 Washes`}
                 </span>
               </div>
 
               {/* 5 Stamps Row */}
               <div className="grid grid-cols-5 gap-2 pt-1">
                 {[1, 2, 3, 4, 5].map(step => {
-                  const isFilled = step <= Math.min(washStamps, 5);
+                  const isFilled = step <= currentCycleStamps;
                   return (
                     <div
                       key={step}
@@ -221,12 +225,12 @@ const BathaqueQRModal = ({ customer, onClose }) => {
               {/* 6th Wash Banner */}
               <div className={`p-2 rounded-xl text-xs font-bold border ${
                 isFreeReady
-                  ? 'bg-green-100 border-green-300 text-green-800 animate-pulse'
+                  ? 'bg-green-100 border-green-300 text-green-800'
                   : 'bg-white border-gray-200 text-gray-600'
               }`}>
                 {isFreeReady
-                  ? '🎉 CONGRATULATIONS! 6TH WASH IS FREE TODAY!'
-                  : `Complete 5 washes to receive your 6th wash 100% FREE.`}
+                  ? `🎁 ${pendingFreeWashes} PENDING FREE WASH${pendingFreeWashes > 1 ? 'ES' : ''} AVAILABLE — USE ANYTIME!`
+                  : `Complete 5 washes to earn a 100% FREE wash (use anytime).`}
               </div>
             </div>
 

@@ -210,39 +210,89 @@ const processManualPayment = asyncHandler(async (req, res) => {
     }
 
     if (method === 'free') {
-      let targetBathaque = req.body.bathaque_id ? req.body.bathaque_id.toString().trim() : null;
-      if (!targetBathaque) {
-        const [ordRows] = await connection.query(
-          'SELECT o.bathaque_id, c.bathaque_id as cust_bathaque_id FROM orders o LEFT JOIN customers c ON o.customer_id = c.id WHERE o.id = ?',
-          [order_id]
-        );
-        if (ordRows.length > 0) {
-          targetBathaque = ordRows[0].bathaque_id || ordRows[0].cust_bathaque_id;
+      const [ordRows] = await connection.query(
+        'SELECT o.bathaque_id, o.customer_id, o.loyalty_stamped, o.payment_status, o.total, c.bathaque_id as cust_bathaque_id FROM orders o LEFT JOIN customers c ON o.customer_id = c.id WHERE o.id = ?',
+        [order_id]
+      );
+      if (ordRows.length === 0) {
+        await connection.rollback();
+        connection.release();
+        return res.status(404).json({ message: 'Order not found' });
+      }
+      const ordRow = ordRows[0];
+
+      // Prevent duplicate redemption if order is already redeemed as free wash
+      if (ordRow.payment_status === 'free') {
+        await connection.rollback();
+        connection.release();
+        return res.json({ success: true, message: 'Free wash already redeemed for this order', deduplicated: true });
+      }
+
+      const targetBathaque = req.body.bathaque_id
+        ? req.body.bathaque_id.toString().trim()
+        : (ordRow.bathaque_id || ordRow.cust_bathaque_id || null);
+      const targetCustomerId = ordRow.customer_id || null;
+
+      if (!targetBathaque && !targetCustomerId) {
+        await connection.rollback();
+        connection.release();
+        return res.status(400).json({ message: 'Free wash redemption requires a registered customer or eligible Bathaque ID.' });
+      }
+
+      // If this unpaid order already added +1 stamp when marked Completed, revoke that stamp first
+      // so the order does not count as its own paid wash or award a phantom stamp.
+      if (Number(ordRow.loyalty_stamped) > 0 && Number(ordRow.loyalty_stamped) !== 3) {
+        await revokeLoyaltyStampsForOrder(connection, order_id);
+      }
+
+      let remainingPendingFreeWashes = 0;
+
+      if (targetBathaque) {
+        const loyalty = await getBathaqueLoyalty(connection, targetBathaque);
+        if (!loyalty || loyalty.wash_stamps < 5) {
+          await connection.rollback();
+          connection.release();
+          return res.status(400).json({
+            message: `Bathaque ID ${targetBathaque} has no pending free wash available for this order (${(loyalty?.wash_stamps || 0) % 5}/5 stamps).`
+          });
         }
-      }
 
-      if (!targetBathaque) {
-        await connection.rollback();
-        connection.release();
-        return res.status(400).json({ message: 'Free wash redemption requires an eligible Bathaque ID / QR scan.' });
-      }
+        const redeemResult = await redeemBathaqueFreeWash(connection, targetBathaque);
+        remainingPendingFreeWashes = redeemResult?.pending_free_washes || 0;
 
-      const loyalty = await getBathaqueLoyalty(connection, targetBathaque);
-      if (!loyalty || loyalty.wash_stamps < 5) {
-        await connection.rollback();
-        connection.release();
-        return res.status(400).json({ 
-          message: `Bathaque ID ${targetBathaque} has only ${loyalty?.wash_stamps || 0}/5 washes. Must have 5 completed washes for a free wash.` 
-        });
+        if (targetCustomerId) {
+          try {
+            const { resetWashStamps } = require('../utils/loyaltyStamps');
+            await resetWashStamps(connection, targetCustomerId);
+          } catch (syncErr) {
+            console.warn('[Loyalty] Could not sync customer wash_stamps on Bathaque free redemption:', syncErr.message);
+          }
+        }
+      } else {
+        const { getWashStamps, resetWashStamps } = require('../utils/loyaltyStamps');
+        const currentStamps = await getWashStamps(connection, targetCustomerId);
+        if (currentStamps < 5) {
+          await connection.rollback();
+          connection.release();
+          return res.status(400).json({
+            message: `Customer has no pending free wash available for this order (${currentStamps % 5}/5 stamps).`
+          });
+        }
+        const redeemResult = await resetWashStamps(connection, targetCustomerId);
+        remainingPendingFreeWashes = Math.floor((redeemResult?.wash_stamps || 0) / 5);
       }
 
       // Update order total to 0.00 and payment_status to 'free'.
       // Keep the original value in discount (assigned before total is zeroed) so reports show the free-wash value.
       await connection.query(
         `UPDATE orders
-         SET bathaque_id = ?, discount = COALESCE(discount, 0) + IF(payment_status = 'free', 0, COALESCE(total, 0)), total = 0.00, payment_status = 'free',
+         SET bathaque_id = COALESCE(?, bathaque_id),
+             discount = COALESCE(discount, 0) + IF(payment_status = 'free', 0, COALESCE(total, 0)),
+             total = 0.00,
+             payment_status = 'free',
+             loyalty_stamped = 1,
              status = IF(status = 'cancelled', status, 'completed'),
-             service_completed_at = COALESCE(service_completed_at, CURRENT_TIMESTAMP) 
+             service_completed_at = COALESCE(service_completed_at, CURRENT_TIMESTAMP)
          WHERE id = ?`,
         [targetBathaque, order_id]
       );
@@ -256,12 +306,15 @@ const processManualPayment = asyncHandler(async (req, res) => {
         [order_id]
       );
 
-      // Redeem the free wash and reset Bathaque stamps to 0
-      await redeemBathaqueFreeWash(connection, targetBathaque);
-
       await connection.commit();
       connection.release();
-      return res.json({ success: true, message: 'Free wash redeemed successfully! Stamp cycle has reset.' });
+      return res.json({
+        success: true,
+        message: remainingPendingFreeWashes > 0
+          ? `Free wash redeemed! Customer still has ${remainingPendingFreeWashes} pending free wash(es) remaining.`
+          : 'Free wash redeemed successfully!',
+        remaining_pending_free_washes: remainingPendingFreeWashes
+      });
     }
 
     if (method === 'credit') {

@@ -113,15 +113,24 @@ const getCustomerByPlate = asyncHandler(async (req, res) => {
     }
   }
 
+  const finalWashStamps = bathaqueLoyalty ? bathaqueLoyalty.wash_stamps : wash_stamps;
+  const pendingFreeWashes = Math.floor((Number(finalWashStamps) || 0) / 5);
+  const currentStamps = (Number(finalWashStamps) || 0) % 5;
+
   res.json({
     customer: {
       ...customer,
       bathaque_id: customer.bathaque_id || null,
-      wash_stamps: bathaqueLoyalty ? bathaqueLoyalty.wash_stamps : wash_stamps
+      wash_stamps: finalWashStamps,
+      current_stamps: currentStamps,
+      pending_free_washes: pendingFreeWashes
     },
     loyalty: {
-      wash_stamps: bathaqueLoyalty ? bathaqueLoyalty.wash_stamps : wash_stamps,
-      free_wash_ready: bathaqueLoyalty ? bathaqueLoyalty.is_eligible_for_free : false,
+      wash_stamps: finalWashStamps,
+      current_stamps: currentStamps,
+      pending_free_washes: pendingFreeWashes,
+      available_free_washes: pendingFreeWashes,
+      free_wash_ready: pendingFreeWashes > 0,
       free_wash_cap: 0,
       bathaque_id: customer.bathaque_id || null
     },
@@ -174,15 +183,24 @@ const getCustomerById = asyncHandler(async (req, res) => {
     }
   }
 
+  const finalWashStampsById = bathaqueLoyaltyById ? bathaqueLoyaltyById.wash_stamps : wash_stamps;
+  const pendingFreeWashesById = Math.floor((Number(finalWashStampsById) || 0) / 5);
+  const currentStampsById = (Number(finalWashStampsById) || 0) % 5;
+
   res.json({
     customer: {
       ...customer,
       bathaque_id: customer.bathaque_id || null,
-      wash_stamps: bathaqueLoyaltyById ? bathaqueLoyaltyById.wash_stamps : wash_stamps
+      wash_stamps: finalWashStampsById,
+      current_stamps: currentStampsById,
+      pending_free_washes: pendingFreeWashesById
     },
     loyalty: {
-      wash_stamps: bathaqueLoyaltyById ? bathaqueLoyaltyById.wash_stamps : wash_stamps,
-      free_wash_ready: bathaqueLoyaltyById ? bathaqueLoyaltyById.is_eligible_for_free : false,
+      wash_stamps: finalWashStampsById,
+      current_stamps: currentStampsById,
+      pending_free_washes: pendingFreeWashesById,
+      available_free_washes: pendingFreeWashesById,
+      free_wash_ready: pendingFreeWashesById > 0,
       free_wash_cap: 0,
       bathaque_id: customer.bathaque_id || null
     },

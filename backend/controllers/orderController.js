@@ -223,13 +223,48 @@ const getOrder = asyncHandler(async (req, res) => {
 
   const order = orders[0];
 
-  // Fetch Bathaque Loyalty info if order has bathaque_id
+  // Fetch Loyalty info (Bathaque pool if linked, otherwise customer wash_stamps)
   if (order.bathaque_id) {
     try {
       order.bathaque_loyalty = await getBathaqueLoyalty(pool, order.bathaque_id);
     } catch (bErr) {
       console.error('[Order] Error fetching bathaque loyalty:', bErr.message);
     }
+  } else if (order.customer_id) {
+    try {
+      const { getWashStamps } = require('../utils/loyaltyStamps');
+      const custStamps = await getWashStamps(pool, order.customer_id);
+      const pendingFree = Math.floor(custStamps / 5);
+      const currentStamps = custStamps % 5;
+      order.customer_loyalty = {
+        customer_id: order.customer_id,
+        wash_stamps: custStamps,
+        current_stamps: currentStamps,
+        pending_free_washes: pendingFree,
+        available_free_washes: pendingFree,
+        is_free_eligible: pendingFree > 0,
+        is_eligible_for_free: pendingFree > 0,
+        stamps_needed: 5 - currentStamps
+      };
+    } catch (lErr) {
+      console.error('[Order] Error fetching customer loyalty:', lErr.message);
+    }
+  }
+
+  // Compute how many pending free washes can be redeemed on THIS order
+  // (excluding this order's own +1 stamp if it was already marked Completed before payment)
+  const activeLoyalty = order.bathaque_loyalty || order.customer_loyalty;
+  if (activeLoyalty) {
+    const rawStamps = Number(activeLoyalty.wash_stamps) || 0;
+    const isUnpaidStampedOrder =
+      Number(order.loyalty_stamped) > 0 &&
+      Number(order.loyalty_stamped) !== 3 &&
+      order.payment_status !== 'paid' &&
+      order.payment_status !== 'free';
+    const effectiveStampsForThisOrder = isUnpaidStampedOrder ? Math.max(0, rawStamps - 1) : rawStamps;
+    const redeemableFreeWashes = Math.floor(effectiveStampsForThisOrder / 5);
+    activeLoyalty.redeemable_free_washes = redeemableFreeWashes;
+    activeLoyalty.can_redeem_on_order = redeemableFreeWashes > 0;
   }
 
   // Get order items
@@ -297,18 +332,29 @@ const createOrder = asyncHandler(async (req, res) => {
 
     const isFreeWashCheckout = payment_method === 'free' || parseFloat(total) === 0;
     if (isFreeWashCheckout && payment_method === 'free') {
-      if (!orderBathaqueId) {
+      if (orderBathaqueId) {
+        const loyalty = await getBathaqueLoyalty(connection, orderBathaqueId);
+        if (!loyalty || loyalty.wash_stamps < 5) {
+          await connection.rollback();
+          connection.release();
+          return res.status(400).json({ 
+            message: `Bathaque ID ${orderBathaqueId} has no pending free wash available (${(loyalty?.wash_stamps || 0) % 5}/5 stamps).` 
+          });
+        }
+      } else if (customer_id) {
+        const { getWashStamps } = require('../utils/loyaltyStamps');
+        const custStamps = await getWashStamps(connection, customer_id);
+        if (custStamps < 5) {
+          await connection.rollback();
+          connection.release();
+          return res.status(400).json({ 
+            message: `Customer has no pending free wash available (${custStamps % 5}/5 stamps).` 
+          });
+        }
+      } else {
         await connection.rollback();
         connection.release();
-        return res.status(400).json({ message: 'Free wash checkout requires an eligible Bathaque ID / QR scan.' });
-      }
-      const loyalty = await getBathaqueLoyalty(connection, orderBathaqueId);
-      if (!loyalty || loyalty.wash_stamps < 5) {
-        await connection.rollback();
-        connection.release();
-        return res.status(400).json({ 
-          message: `Bathaque ID ${orderBathaqueId} has only ${loyalty?.wash_stamps || 0}/5 washes. Must have 5 completed washes for a free wash.` 
-        });
+        return res.status(400).json({ message: 'Free wash checkout requires a registered customer or eligible Bathaque ID.' });
       }
     }
 
@@ -426,6 +472,19 @@ const createOrder = asyncHandler(async (req, res) => {
       );
       if (orderBathaqueId) {
         await redeemBathaqueFreeWash(connection, orderBathaqueId);
+      }
+      if (customer_id) {
+        try {
+          const { resetWashStamps } = require('../utils/loyaltyStamps');
+          await resetWashStamps(connection, customer_id);
+        } catch (syncErr) {
+          console.warn('[Order] Could not sync customer wash_stamps on free order creation:', syncErr.message);
+        }
+      }
+      try {
+        await connection.query('UPDATE orders SET loyalty_stamped = 1 WHERE id = ?', [orderId]);
+      } catch (stampErr) {
+        // column may not exist in older schema
       }
     }
 

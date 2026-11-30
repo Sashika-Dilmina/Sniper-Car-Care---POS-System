@@ -221,9 +221,11 @@ const MobileScanner = () => {
         setScannedData(prev => ({
           ...prev,
           wash_stamps: response.data.loyalty.wash_stamps,
+          current_stamps: response.data.loyalty.current_stamps,
+          pending_free_washes: response.data.loyalty.pending_free_washes,
           total_washes: response.data.loyalty.total_washes,
           is_free_eligible: response.data.loyalty.is_free_eligible,
-          stamps_needed: Math.max(0, 5 - response.data.loyalty.wash_stamps)
+          stamps_needed: response.data.loyalty.stamps_needed
         }));
       }
     } catch (err) {
@@ -261,7 +263,9 @@ const MobileScanner = () => {
 
   const primaryCustomer = scannedData?.customers?.[0] || null;
   const washStamps = Number(scannedData?.wash_stamps) || 0;
-  const isFreeEligible = washStamps >= 5;
+  const pendingFreeWashes = scannedData?.pending_free_washes ?? Math.floor(washStamps / 5);
+  const currentCycleStamps = scannedData?.current_stamps ?? (washStamps % 5);
+  const isFreeEligible = pendingFreeWashes > 0;
 
   return (
     <div className="min-h-screen bg-gray-950 text-white flex flex-col font-sans">
@@ -419,7 +423,9 @@ const MobileScanner = () => {
                         </p>
                       </div>
                       <span className="px-2.5 py-1 rounded-lg text-xs font-mono font-extrabold bg-red-950 text-red-400 border border-red-800/60">
-                        {item.wash_stamps || 0}/5 Stamps
+                        {Math.floor((Number(item.wash_stamps) || 0) / 5) > 0
+                          ? `🎁 ${Math.floor((Number(item.wash_stamps) || 0) / 5)} Free · ${(Number(item.wash_stamps) || 0) % 5}/5`
+                          : `${(Number(item.wash_stamps) || 0) % 5}/5 Stamps`}
                       </span>
                     </div>
                   ))}
@@ -478,12 +484,12 @@ const MobileScanner = () => {
               <div className="space-y-2 pt-1">
                 <div className="flex justify-between items-center text-xs font-bold">
                   <span className="text-gray-300">Wash Punch Card:</span>
-                  <span className="text-red-400 font-mono text-sm">{washStamps} / 5 Stamps</span>
+                  <span className="text-red-400 font-mono text-sm">{currentCycleStamps} / 5 Stamps</span>
                 </div>
 
                 <div className="grid grid-cols-6 gap-2">
                   {[1, 2, 3, 4, 5].map(st => {
-                    const done = washStamps >= st;
+                    const done = currentCycleStamps >= st;
                     return (
                       <div
                         key={st}
@@ -505,13 +511,13 @@ const MobileScanner = () => {
                   <div
                     className={`aspect-square rounded-xl flex flex-col items-center justify-center border-2 text-center p-0.5 transition-all ${
                       isFreeEligible
-                        ? 'bg-gradient-to-br from-amber-500 to-yellow-600 border-amber-300 text-white shadow-lg animate-pulse'
+                        ? 'bg-gradient-to-br from-amber-500 to-yellow-600 border-amber-300 text-white shadow-lg'
                         : 'bg-gray-800/40 border-dashed border-amber-600/30 text-gray-500'
                     }`}
                   >
                     <span className="text-xl">🎁</span>
                     <span className="text-[9px] font-black uppercase tracking-tight">
-                      {isFreeEligible ? 'FREE!' : 'FREE'}
+                      {isFreeEligible ? `${pendingFreeWashes} FREE` : 'FREE'}
                     </span>
                   </div>
                 </div>
@@ -520,15 +526,15 @@ const MobileScanner = () => {
                 {isFreeEligible ? (
                   <div className="p-3 bg-amber-500/20 border border-amber-400 rounded-xl text-center">
                     <p className="text-xs font-black text-amber-300">
-                      🎉 5 Washes Completed! 6th Wash is 100% FREE!
+                      🎁 {pendingFreeWashes} Pending Free Wash{pendingFreeWashes > 1 ? 'es' : ''} Available!
                     </p>
                     <p className="text-[10px] text-amber-200 mt-0.5">
-                      Customer is eligible for zero-charge Free Wash checkout.
+                      Optional: Customer can redeem now or keep pending & pay normally ({5 - currentCycleStamps} more wash(es) for next free wash).
                     </p>
                   </div>
                 ) : (
                   <p className="text-xs text-gray-400 text-center">
-                    {5 - washStamps} more wash(es) needed to earn 100% Free Wash.
+                    {5 - currentCycleStamps} more wash(es) needed to earn 100% Free Wash.
                   </p>
                 )}
               </div>

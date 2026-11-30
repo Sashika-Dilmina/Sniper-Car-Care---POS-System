@@ -147,7 +147,9 @@ const CustomerDetail = () => {
           free_washes_earned: customer.bathaque_free_washes_earned || 0,
           free_washes_redeemed: customer.bathaque_free_washes_redeemed || 0
         };
-        const currentStamps = bathaqueLoyalty.wash_stamps ?? customer.wash_stamps ?? 0;
+        const rawStamps = Number(bathaqueLoyalty.wash_stamps ?? customer.wash_stamps ?? 0);
+        const pendingFreeWashes = bathaqueLoyalty.pending_free_washes ?? Math.floor(rawStamps / 5);
+        const currentStamps = bathaqueLoyalty.current_stamps ?? (rawStamps % 5);
         const totalWashes = bathaqueLoyalty.total_washes ?? customer.bathaque_total_washes ?? 0;
         const redeemedWashes = bathaqueLoyalty.free_washes_redeemed ?? customer.bathaque_free_washes_redeemed ?? 0;
         const linkedVehicles = customer.linked_bathaque_vehicles || customer.linked_vehicles || [];
@@ -160,7 +162,7 @@ const CustomerDetail = () => {
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-red-600/90 text-white">
                     Multi-Vehicle Loyalty
                   </span>
-                  <span className="text-xs text-gray-400">Buy 5 Washes, 6th Wash FREE</span>
+                  <span className="text-xs text-gray-400">Buy 5 Washes, Earn 1 Free Wash (Use Anytime)</span>
                 </div>
                 <div className="flex items-center gap-3 mt-2">
                   <span className="text-xs text-gray-400 uppercase font-semibold">Bathaque ID:</span>
@@ -176,6 +178,9 @@ const CustomerDetail = () => {
                     {currentStamps} <span className="text-sm font-normal text-gray-400">/ 5 Stamps</span>
                   </div>
                   <div className="text-xs text-gray-400">
+                    {pendingFreeWashes > 0 && (
+                      <span className="text-amber-300 font-bold mr-2">🎁 {pendingFreeWashes} pending free ·</span>
+                    )}
                     Total: {totalWashes} washes · {redeemedWashes} redeemed
                   </div>
                 </div>
@@ -236,27 +241,27 @@ const CustomerDetail = () => {
                 {/* 6th Wash is FREE */}
                 <div
                   className={`aspect-square rounded-2xl flex flex-col items-center justify-center border-2 text-center p-1 relative overflow-hidden transition-all ${
-                    currentStamps >= 5
-                      ? 'bg-gradient-to-br from-amber-500 to-yellow-600 border-amber-300 text-white shadow-xl shadow-amber-900/60 animate-pulse'
+                    pendingFreeWashes > 0
+                      ? 'bg-gradient-to-br from-amber-500 to-yellow-600 border-amber-300 text-white shadow-xl shadow-amber-900/60'
                       : 'bg-gray-800/40 border-dashed border-amber-600/40 text-gray-500'
                   }`}
                 >
                   <span className="text-2xl">🎁</span>
                   <span className="text-[10px] uppercase font-black tracking-wider leading-tight">
-                    {currentStamps >= 5 ? 'FREE NOW!' : 'FREE (6th)'}
+                    {pendingFreeWashes > 0 ? `${pendingFreeWashes} FREE!` : 'FREE (6th)'}
                   </span>
                 </div>
               </div>
 
               {/* Status message */}
               <div className="mt-4 text-center">
-                {currentStamps >= 5 ? (
+                {pendingFreeWashes > 0 ? (
                   <span className="inline-block px-4 py-1.5 bg-amber-500/20 border border-amber-500 text-amber-300 rounded-full text-xs font-bold">
-                    🎉 Eligible for 100% FREE WASH on this visit!
+                    🎁 {pendingFreeWashes} Pending Free Wash{pendingFreeWashes > 1 ? 'es' : ''} Available (Optional — use anytime) · {5 - currentStamps} more wash(es) for next free wash
                   </span>
                 ) : (
                   <span className="text-xs text-gray-400">
-                    {5 - currentStamps} more wash(es) needed to unlock FREE 6th wash.
+                    {5 - currentStamps} more wash(es) needed to earn a Free Wash.
                   </span>
                 )}
               </div>
@@ -290,7 +295,11 @@ const CustomerDetail = () => {
             </div>
           </div>
         );
-      })() : (
+      })() : (() => {
+        const stdTotalStamps = Number(customer.wash_stamps) || 0;
+        const stdPendingFree = Math.floor(stdTotalStamps / 5);
+        const stdCycleStamps = stdTotalStamps % 5;
+        return (
         <div className="bg-gradient-to-br from-gray-900 via-slate-900 to-neutral-900 border border-gray-700 p-6 rounded-2xl shadow-xl text-white">
           <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-gray-700/80">
             <div>
@@ -298,7 +307,7 @@ const CustomerDetail = () => {
                 <span className="px-2.5 py-0.5 rounded-full text-xs font-black uppercase tracking-wider bg-blue-600/90 text-white">
                   Customer Loyalty
                 </span>
-                <span className="text-xs text-gray-400">Buy 5 Washes, 6th Wash FREE</span>
+                <span className="text-xs text-gray-400">Buy 5 Washes, Earn 1 Free Wash (Use Anytime)</span>
               </div>
               <div className="flex items-center gap-3 mt-2">
                 <span className="text-xs text-gray-400 uppercase font-semibold">Loyalty Status:</span>
@@ -311,8 +320,13 @@ const CustomerDetail = () => {
             <div className="flex items-center gap-4">
               <div className="text-right">
                 <div className="text-2xl font-black text-white">
-                  {customer.wash_stamps || 0} <span className="text-sm font-normal text-gray-400">/ 5 Stamps</span>
+                  {stdCycleStamps} <span className="text-sm font-normal text-gray-400">/ 5 Stamps</span>
                 </div>
+                {stdPendingFree > 0 && (
+                  <div className="text-xs font-bold text-amber-300">
+                    🎁 {stdPendingFree} pending free wash{stdPendingFree > 1 ? 'es' : ''}
+                  </div>
+                )}
               </div>
               <Link
                 to={`/customers/${customer.id}/edit`}
@@ -327,7 +341,7 @@ const CustomerDetail = () => {
           <div className="pt-6">
             <div className="grid grid-cols-6 gap-3 max-w-2xl mx-auto">
               {[1, 2, 3, 4, 5].map((stampNum) => {
-                const isStamped = (customer.wash_stamps || 0) >= stampNum;
+                const isStamped = stdCycleStamps >= stampNum;
                 return (
                   <div
                     key={stampNum}
@@ -350,32 +364,33 @@ const CustomerDetail = () => {
               {/* 6th Wash is FREE */}
               <div
                 className={`aspect-square rounded-2xl flex flex-col items-center justify-center border-2 text-center p-1 relative overflow-hidden transition-all ${
-                  (customer.wash_stamps || 0) >= 5
-                    ? 'bg-gradient-to-br from-amber-500 to-yellow-600 border-amber-300 text-white shadow-xl shadow-amber-900/60 animate-pulse'
+                  stdPendingFree > 0
+                    ? 'bg-gradient-to-br from-amber-500 to-yellow-600 border-amber-300 text-white shadow-xl shadow-amber-900/60'
                     : 'bg-gray-800/40 border-dashed border-amber-600/40 text-gray-500'
                 }`}
               >
                 <span className="text-2xl">🎁</span>
                 <span className="text-[10px] uppercase font-black tracking-wider leading-tight">
-                  {(customer.wash_stamps || 0) >= 5 ? 'FREE NOW!' : 'FREE (6th)'}
+                  {stdPendingFree > 0 ? `${stdPendingFree} FREE!` : 'FREE (6th)'}
                 </span>
               </div>
             </div>
 
             <div className="mt-4 text-center">
-              {(customer.wash_stamps || 0) >= 5 ? (
+              {stdPendingFree > 0 ? (
                 <span className="inline-block px-4 py-1.5 bg-amber-500/20 border border-amber-500 text-amber-300 rounded-full text-xs font-bold">
-                  🎉 Eligible for 100% FREE WASH on this visit!
+                  🎁 {stdPendingFree} Pending Free Wash{stdPendingFree > 1 ? 'es' : ''} Available (Optional — use anytime) · {5 - stdCycleStamps} more wash(es) for next free wash
                 </span>
               ) : (
                 <span className="text-xs text-gray-400">
-                  {5 - (customer.wash_stamps || 0)} more wash(es) needed to unlock FREE 6th wash.
+                  {5 - stdCycleStamps} more wash(es) needed to earn a Free Wash.
                 </span>
               )}
             </div>
           </div>
         </div>
-      )}
+        );
+      })()}
 
       <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
         <div className="bg-white p-6 rounded-lg shadow">

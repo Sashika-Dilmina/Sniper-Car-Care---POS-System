@@ -29,10 +29,13 @@ const BathaqueScanModal = ({ isOpen, onClose, onApply, title = 'Scan or Enter Ba
     try {
       const response = await axios.get(`/api/bathaque/check/${encodeURIComponent(targetId)}`);
       setBathaqueResult(response.data);
-      if (response.data.is_free_eligible) {
-        toast.success(`🎉 Bathaque ID ${targetId} is ELIGIBLE for 6th FREE WASH!`, { duration: 4000 });
+      const totalStamps = Number(response.data.wash_stamps) || 0;
+      const pendingFree = response.data.pending_free_washes ?? Math.floor(totalStamps / 5);
+      const cycleStamps = response.data.current_stamps ?? (totalStamps % 5);
+      if (pendingFree > 0) {
+        toast.success(`🎁 Bathaque ID ${targetId} has ${pendingFree} pending free wash${pendingFree > 1 ? 'es' : ''} available (optional)!`, { duration: 4000 });
       } else {
-        toast(`Bathaque ID found: ${response.data.wash_stamps}/5 stamps completed`, { icon: 'ℹ️' });
+        toast(`Bathaque ID found: ${cycleStamps}/5 stamps completed`, { icon: 'ℹ️' });
       }
     } catch (err) {
       toast.error(err.response?.data?.message || 'Bathaque ID not found or error checking loyalty');
@@ -109,7 +112,11 @@ const BathaqueScanModal = ({ isOpen, onClose, onApply, title = 'Scan or Enter Ba
           </div>
 
           {/* Lookup Result Box */}
-          {bathaqueResult && (
+          {bathaqueResult && (() => {
+            const totalStamps = Number(bathaqueResult.wash_stamps) || 0;
+            const pendingFree = bathaqueResult.pending_free_washes ?? Math.floor(totalStamps / 5);
+            const cycleStamps = bathaqueResult.current_stamps ?? (totalStamps % 5);
+            return (
             <div className="bg-slate-50 border-2 border-slate-200 rounded-2xl p-4 space-y-3">
               <div className="flex justify-between items-start border-b border-gray-200 pb-2">
                 <div>
@@ -118,11 +125,11 @@ const BathaqueScanModal = ({ isOpen, onClose, onApply, title = 'Scan or Enter Ba
                 </div>
                 <div className="text-right">
                   <span className={`text-xs px-3 py-1 rounded-full font-bold uppercase ${
-                    bathaqueResult.is_free_eligible
+                    pendingFree > 0
                       ? 'bg-green-100 text-green-800 border border-green-300'
                       : 'bg-blue-100 text-blue-800 border border-blue-200'
                   }`}>
-                    {bathaqueResult.is_free_eligible ? '🎉 Free Wash Ready!' : `${bathaqueResult.wash_stamps}/5 Washes`}
+                    {pendingFree > 0 ? `🎁 ${pendingFree} Free Wash${pendingFree > 1 ? 'es' : ''} Pending` : `${cycleStamps}/5 Washes`}
                   </span>
                 </div>
               </div>
@@ -131,11 +138,11 @@ const BathaqueScanModal = ({ isOpen, onClose, onApply, title = 'Scan or Enter Ba
               <div className="space-y-1.5">
                 <div className="flex justify-between text-xs font-bold text-gray-600">
                   <span>Punch Card Status:</span>
-                  <span>{bathaqueResult.wash_stamps} of 5 Completed</span>
+                  <span>{cycleStamps} of 5 Completed</span>
                 </div>
                 <div className="grid grid-cols-5 gap-1.5">
                   {[1, 2, 3, 4, 5].map(st => {
-                    const isDone = st <= bathaqueResult.wash_stamps;
+                    const isDone = st <= cycleStamps;
                     return (
                       <div
                         key={st}
@@ -168,17 +175,18 @@ const BathaqueScanModal = ({ isOpen, onClose, onApply, title = 'Scan or Enter Ba
               )}
 
               {/* Free wash eligibility banner */}
-              {bathaqueResult.is_free_eligible ? (
+              {pendingFree > 0 ? (
                 <div className="p-3 bg-green-500 text-white rounded-xl text-center font-black text-sm shadow">
-                  ✨ 6TH WASH IS 100% FREE! Click "Apply" to unlock the Free payment option.
+                  🎁 {pendingFree} Pending Free Wash{pendingFree > 1 ? 'es' : ''} Available! Optional — customer can redeem now or keep pending & pay normally.
                 </div>
               ) : (
                 <div className="p-2 bg-gray-100 text-gray-600 rounded-xl text-center text-xs font-semibold">
-                  Needs {5 - bathaqueResult.wash_stamps} more wash{5 - bathaqueResult.wash_stamps === 1 ? '' : 'es'} to unlock the 6th Free Wash.
+                  Needs {5 - cycleStamps} more wash{5 - cycleStamps === 1 ? '' : 'es'} to unlock the next Free Wash.
                 </div>
               )}
             </div>
-          )}
+            );
+          })()}
         </div>
 
         {/* Footer */}

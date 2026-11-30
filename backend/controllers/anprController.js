@@ -139,12 +139,14 @@ const getLatestDetections = asyncHandler(async (req, res) => {
            c.province as customer_province,
            c.last_seen as customer_last_seen,
            COALESCE(ly.points, 0) as loyalty_points,
-           COALESCE(ly.wash_stamps, 0) as wash_stamps,
+           COALESCE(bl.wash_stamps, ly.wash_stamps, 0) as wash_stamps,
+           FLOOR(COALESCE(bl.wash_stamps, ly.wash_stamps, 0) / 5) as pending_free_washes,
            (SELECT COUNT(*) FROM orders o WHERE o.customer_id = c.id) as total_orders,
            (SELECT COALESCE(SUM(o.total), 0) FROM orders o WHERE o.customer_id = c.id) as total_spent
     FROM anpr_logs l 
     LEFT JOIN customers c ON l.customer_id = c.id 
     LEFT JOIN loyalty ly ON c.id = ly.customer_id
+    LEFT JOIN bathaque_loyalty bl ON c.bathaque_id = bl.bathaque_id
     ORDER BY l.created_at DESC 
     LIMIT 25
   `);
