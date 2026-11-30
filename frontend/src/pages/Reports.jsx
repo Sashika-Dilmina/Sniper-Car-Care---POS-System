@@ -2543,14 +2543,18 @@ const Reports = () => {
                     <span>Opening Balance</span>
                     <span className="font-semibold">{selectedRegisterReport.opening_balance.toFixed(3)}</span>
                   </div>
-                  <div className="flex justify-between">
-                    <span>Cash Sale</span>
-                    <span>{selectedRegisterReport.cash_payments.sale.toFixed(3)}</span>
-                  </div>
-                  <div className="flex justify-between">
-                    <span>Cash Recovery</span>
-                    <span>{(selectedRegisterReport.cash_payments?.recovery || 0).toFixed(3)}</span>
-                  </div>
+                  {user?.role === 'admin' && (
+                    <>
+                      <div className="flex justify-between">
+                        <span>Cash Sale</span>
+                        <span>{selectedRegisterReport.cash_payments.sale.toFixed(3)}</span>
+                      </div>
+                      <div className="flex justify-between">
+                        <span>Cash Recovery</span>
+                        <span>{(selectedRegisterReport.cash_payments?.recovery || 0).toFixed(3)}</span>
+                      </div>
+                    </>
+                  )}
                   <div className="flex justify-between">
                     <span>Card Sale</span>
                     <span>{selectedRegisterReport.card_payments.sale.toFixed(3)}</span>
@@ -2634,14 +2638,18 @@ const Reports = () => {
               <span>Opening Balance</span>
               <span className="font-semibold">{selectedRegisterReport.opening_balance.toFixed(3)}</span>
             </div>
-            <div className="flex justify-between">
-              <span>Cash Sale</span>
-              <span>{selectedRegisterReport.cash_payments.sale.toFixed(3)}</span>
-            </div>
-            <div className="flex justify-between">
-              <span>Cash Recovery</span>
-              <span>{(selectedRegisterReport.cash_payments?.recovery || 0).toFixed(3)}</span>
-            </div>
+            {user?.role === 'admin' && (
+              <>
+                <div className="flex justify-between">
+                  <span>Cash Sale</span>
+                  <span>{selectedRegisterReport.cash_payments.sale.toFixed(3)}</span>
+                </div>
+                <div className="flex justify-between">
+                  <span>Cash Recovery</span>
+                  <span>{(selectedRegisterReport.cash_payments?.recovery || 0).toFixed(3)}</span>
+                </div>
+              </>
+            )}
             <div className="flex justify-between">
               <span>Card Sale</span>
               <span>{selectedRegisterReport.card_payments.sale.toFixed(3)}</span>

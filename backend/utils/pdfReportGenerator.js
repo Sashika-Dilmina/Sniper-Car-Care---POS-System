@@ -574,9 +574,11 @@ function generatePDFReport(tab, data, params, outputPath) {
         doc.fillColor(primaryColor).fontSize(12).font('Helvetica-Bold').text('Payments & Sales details', 40, currentY);
         currentY += 15;
 
-        currentY = drawRow('Total Cash Payments', `AED ${parseFloat(report.cash_payments.total).toFixed(3)}`, currentY);
-        currentY = drawRow('  - Cash Sales', `AED ${parseFloat(report.cash_payments.sale).toFixed(3)}`, currentY);
-        currentY = drawRow('  - Cash Credit Recoveries', `AED ${parseFloat(report.cash_payments.recovery).toFixed(3)}`, currentY);
+        if (params.isAdmin !== false) {
+          currentY = drawRow('Total Cash Payments', `AED ${parseFloat(report.cash_payments.total).toFixed(3)}`, currentY);
+          currentY = drawRow('  - Cash Sales', `AED ${parseFloat(report.cash_payments.sale).toFixed(3)}`, currentY);
+          currentY = drawRow('  - Cash Credit Recoveries', `AED ${parseFloat(report.cash_payments.recovery).toFixed(3)}`, currentY);
+        }
         currentY = drawRow('Total Card Payments', `AED ${parseFloat(report.card_payments.total).toFixed(3)}`, currentY);
         currentY = drawRow('  - Card Sales', `AED ${parseFloat(report.card_payments.sale).toFixed(3)}`, currentY);
         currentY = drawRow('  - Card Credit Recoveries', `AED ${parseFloat(report.card_payments.recovery).toFixed(3)}`, currentY);

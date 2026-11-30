@@ -1009,15 +1009,19 @@ const Dashboard = () => {
                   <span className="text-gray-600">Starting Cash:</span>
                   <span className="font-semibold">AED {registerReport.opening_balance.toFixed(2)}</span>
                 </div>
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Expected Direct Cash Sales:</span>
-                  <span className="font-semibold">AED {registerReport.cash_payments.sale.toFixed(2)}</span>
-                </div>
-                {registerReport.cash_payments.recovery > 0 && (
-                  <div className="flex justify-between text-indigo-700">
-                    <span className="text-gray-600">Cash Recovery:</span>
-                    <span className="font-semibold">+ AED {registerReport.cash_payments.recovery.toFixed(2)}</span>
-                  </div>
+                {isAdmin && (
+                  <>
+                    <div className="flex justify-between">
+                      <span className="text-gray-600">Expected Direct Cash Sales:</span>
+                      <span className="font-semibold">AED {registerReport.cash_payments.sale.toFixed(2)}</span>
+                    </div>
+                    {registerReport.cash_payments.recovery > 0 && (
+                      <div className="flex justify-between text-indigo-700">
+                        <span className="text-gray-600">Cash Recovery:</span>
+                        <span className="font-semibold">+ AED {registerReport.cash_payments.recovery.toFixed(2)}</span>
+                      </div>
+                    )}
+                  </>
                 )}
                 <div className="flex justify-between">
                   <span className="text-gray-600">Cash Expenses:</span>

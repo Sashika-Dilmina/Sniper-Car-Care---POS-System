@@ -1509,7 +1509,7 @@ const getReportPDF = asyncHandler(async (req, res) => {
   }
 
   let reportData = null;
-  const params = { date, start_date, end_date, register_id };
+  const params = { date, start_date, end_date, register_id, isAdmin: req.user?.role === 'admin' };
 
   // Fetch report data based on the tab.
   // Every tab reuses the exact same data builder as its on-screen report,
