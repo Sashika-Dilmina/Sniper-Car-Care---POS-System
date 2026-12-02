@@ -135,8 +135,8 @@ const RegisterPage = () => {
       {/* Branding */}
       <div className="text-center mb-6">
         <span className="text-center leading-tight block">
-          <span className="block text-3xl font-black italic tracking-tight text-black">SNIPER</span>
-          <span className="block text-xs font-bold text-red-600 tracking-[0.2em] uppercase mt-0.5">Car Care</span>
+          <span className="block text-3xl font-black italic tracking-tight text-black">APEX</span>
+          <span className="block text-xs font-bold text-red-600 tracking-[0.2em] uppercase mt-0.5">Protection Car Care</span>
         </span>
         <h2 className="text-xl font-bold text-gray-700 mt-3">Customer Registration Form</h2>
         <p className="text-xs text-gray-500 max-w-xs mx-auto mt-1">

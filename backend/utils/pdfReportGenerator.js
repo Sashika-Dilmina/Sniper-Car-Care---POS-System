@@ -29,7 +29,7 @@ function generatePDFReport(tab, data, params, outputPath) {
       doc.fillColor(secondaryColor)
          .fontSize(20)
          .font('Helvetica-Bold')
-         .text('SNIPER CAR CARE', 40, 20);
+         .text('APEX PROTECTION CAR CARE', 40, 20);
          
       doc.fillColor(white)
          .fontSize(10)
@@ -143,7 +143,7 @@ function generatePDFReport(tab, data, params, outputPath) {
             doc.addPage();
             // Redraw Header
             doc.rect(0, 0, 595.28, 50).fill(darkColor);
-            doc.fillColor(secondaryColor).fontSize(14).font('Helvetica-Bold').text('SNIPER CAR CARE', 40, 15);
+            doc.fillColor(secondaryColor).fontSize(14).font('Helvetica-Bold').text('APEX PROTECTION CAR CARE', 40, 15);
             doc.fillColor(white).fontSize(8).font('Helvetica').text(title.toUpperCase(), 40, 32);
             y = 70;
             // Redraw headers
@@ -629,7 +629,7 @@ function generateInvoicePDF(order, outputPath) {
       doc.fillColor(secondaryColor)
          .fontSize(22)
          .font('Helvetica-Bold')
-         .text('SNIPER CAR CARE', 40, 20);
+         .text('APEX PROTECTION CAR CARE', 40, 20);
 
       doc.fillColor(white)
          .fontSize(10)
@@ -745,7 +745,7 @@ function generateInvoicePDF(order, outputPath) {
       // Footer Banner
       doc.rect(40, currentY, 515, 30).fill('#1f2937');
       doc.fillColor(secondaryColor).fontSize(10).font('Helvetica-Bold')
-         .text('Thank you for choosing Sniper Car Care!', 40, currentY + 10, { align: 'center', width: 515 });
+         .text('Thank you for choosing APEX Protection Car Care!', 40, currentY + 10, { align: 'center', width: 515 });
 
       doc.end();
       writeStream.on('finish', () => resolve(outputPath));

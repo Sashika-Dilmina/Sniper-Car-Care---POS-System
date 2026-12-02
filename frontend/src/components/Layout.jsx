@@ -91,7 +91,7 @@ const Layout = () => {
 
             // Native Browser Push Notification
             if ('Notification' in window && Notification.permission === 'granted') {
-              new Notification(`New Sniper Booking! 🚗`, {
+              new Notification(`New APEX Protection Booking! 🚗`, {
                 body: `Order #${order.id} - ${order.customer_name || 'Walk-in'} (${order.vehicle_plate || 'N/A'})\nTotal: AED ${parseFloat(order.total).toLocaleString()}`,
               });
             }
@@ -253,7 +253,7 @@ const Layout = () => {
       <aside className={`fixed left-0 top-0 h-screen bg-white shadow-lg z-50 transition-all duration-300 flex flex-col ${isCollapsed ? 'w-20' : 'w-64'} no-print`}>
         <div className="p-6 border-b flex items-center justify-between flex-shrink-0">
           <div className={`transition-opacity duration-300 ${isCollapsed ? 'opacity-0 w-0 overflow-hidden' : 'opacity-100'}`}>
-            <h1 className="text-2xl font-bold text-primary-600 whitespace-nowrap">Sniper Car Care</h1>
+            <h1 className="text-lg font-bold text-primary-600 leading-tight">APEX Protection Car Care</h1>
           </div>
           {isCollapsed && (
             <div className="text-2xl font-bold text-primary-600">SC</div>

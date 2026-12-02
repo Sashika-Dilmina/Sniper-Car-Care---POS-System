@@ -366,7 +366,7 @@ async function awardLoyaltyStampsForOrder(connOrPool, orderId) {
       }
 
       if (hasEligibleService) {
-        const isExemptEmirate = emirate === 'Garage' || emirate === 'Sniper car care';
+        const isExemptEmirate = emirate === 'Garage' || emirate === 'Sniper car care' || emirate === 'APEX Protection Car Care';
         let stampCode = 1;
         if (!isExemptEmirate) {
           if (targetBathaqueId) {
@@ -434,7 +434,7 @@ async function revokeLoyaltyStampsForOrder(connOrPool, orderId) {
     const targetBathaqueId = order.bathaque_id || order.cust_bathaque_id;
     const targetCustomerId = order.customer_id || order.customer_id_ref;
     const emirate = order.emirate || order.cust_emirate;
-    const isExemptEmirate = emirate === 'Garage' || emirate === 'Sniper car care';
+    const isExemptEmirate = emirate === 'Garage' || emirate === 'Sniper car care' || emirate === 'APEX Protection Car Care';
 
     if (!isExemptEmirate) {
       const shouldDecrementStamp = stampCode !== 3;

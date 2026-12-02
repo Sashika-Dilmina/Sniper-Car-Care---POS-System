@@ -59,8 +59,8 @@ const createCharge = async ({ amount, orderId, customerName, customerPhone, cust
     currency: 'AED',
     threeDSecure: true,
     save_card: false,
-    description: `Sniper Car Care Order #${orderId}`,
-    statement_descriptor: 'Sniper Car Care',
+    description: `APEX Protection Car Care Order #${orderId}`,
+    statement_descriptor: 'APEX Protection',
     metadata: {
       order_id: orderId.toString()
     },

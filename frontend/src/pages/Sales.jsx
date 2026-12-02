@@ -411,7 +411,7 @@ const Sales = () => {
   // Quick Register Customer Submit
   const handleQuickRegisterSubmit = async (e) => {
     e.preventDefault();
-    const isNoVehicle = newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care';
+    const isNoVehicle = newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care' || newCustomer.emirate === 'APEX Protection Car Care';
     if (!newCustomer.name || !newCustomer.phone || (!isNoVehicle && !newCustomer.plate_number)) {
       toast.error('Please fill in all required fields');
       return;
@@ -633,7 +633,7 @@ const Sales = () => {
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({
               files: [file],
-              title: 'Sniper Car Care Daily Sales Ledger',
+              title: 'APEX Protection Car Care Daily Sales Ledger',
               text: `Sales Ledger for ${selectedDate}`
             });
             toast.success('Sales Ledger PDF shared successfully!');
@@ -644,7 +644,7 @@ const Sales = () => {
         }
         
         // Fallback to text link if navigator.share fails or is not supported
-        const message = `Check out the Sniper Car Care Daily Sales Ledger for ${selectedDate}: ${fullPdfUrl}`;
+        const message = `Check out the APEX Protection Car Care Daily Sales Ledger for ${selectedDate}: ${fullPdfUrl}`;
         const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
         window.open(whatsappUrl, '_blank');
         toast.success('Opened PDF report link in browser.');
@@ -1308,10 +1308,10 @@ const Sales = () => {
                           <option value="Ras Al Khaimah">Ras Al Khaimah</option>
                           <option value="Fujairah">Fujairah</option>
                           <option value="Garage">Garage</option>
-                          <option value="Sniper car care">Sniper car care</option>
+                          <option value="APEX Protection Car Care">APEX Protection Car Care</option>
                         </select>
 
-                        {!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care') && (
+                        {!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care' || newCustomer.emirate === 'APEX Protection Car Care') && (
                           <SearchableSelect
                             options={plateCodes}
                             value={newCustomer.plate_code}
@@ -1321,10 +1321,10 @@ const Sales = () => {
                         )}
                       </div>
 
-                      {!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care') && (
+                      {!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care' || newCustomer.emirate === 'APEX Protection Car Care') && (
                         <input
                           type="text"
-                          required={!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care')}
+                          required={!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care' || newCustomer.emirate === 'APEX Protection Car Care')}
                           placeholder="Plate Number (e.g. 12345) *"
                           value={newCustomer.plate_number}
                           onChange={(e) => setNewCustomer({ ...newCustomer, plate_number: e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() })}
@@ -1332,7 +1332,7 @@ const Sales = () => {
                         />
                       )}
 
-                      {!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care') && (
+                      {!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care' || newCustomer.emirate === 'APEX Protection Car Care') && (
                         <VehiclePlatePreview 
                           emirate={newCustomer.emirate} 
                           plateCode={newCustomer.plate_code} 
@@ -1714,7 +1714,7 @@ const Sales = () => {
           <div className="hidden print:block border-b-2 border-gray-300 pb-6 print-full-width">
             <div className="flex justify-between items-start">
               <div>
-                <h1 className="text-3xl font-black text-black">SNIPER CAR CARE</h1>
+                <h1 className="text-3xl font-black text-black">APEX PROTECTION CAR CARE</h1>
                 <p className="text-sm text-gray-500 mt-1">Premium Vehicle Care & Detailing Center</p>
                 <p className="text-xs text-gray-400 mt-0.5">Hostinger VPS Server Network</p>
               </div>
@@ -1898,8 +1898,8 @@ const Sales = () => {
 
           {/* Printable Invoice Footer (Hidden on Screen, Visible on Print) */}
           <div className="hidden print:block mt-12 border-t pt-6 text-center text-xs text-gray-400 print-full-width">
-            <p>This statement represents the official record of daily transactions for Sniper Car Care POS System.</p>
-            <p className="mt-1">Generated by Sniper POS Admin Ledger</p>
+            <p>This statement represents the official record of daily transactions for APEX Protection Car Care POS System.</p>
+            <p className="mt-1">Generated by APEX Protection POS Admin Ledger</p>
           </div>
         </div>
       )}

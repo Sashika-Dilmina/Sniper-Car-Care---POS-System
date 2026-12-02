@@ -65,7 +65,7 @@ export async function downloadBathaqueCardImage(customer) {
   ctx.textAlign = 'center';
   ctx.fillStyle = '#ef4444';
   ctx.font = '900 13px system-ui, -apple-system, sans-serif';
-  ctx.fillText('SNIPER CAR CARE · VIP LOYALTY CLUB', 300, 48);
+  ctx.fillText('APEX PROTECTION CAR CARE · VIP LOYALTY CLUB', 300, 48);
 
   ctx.fillStyle = '#ffffff';
   ctx.font = '900 24px system-ui, -apple-system, sans-serif';
@@ -111,7 +111,7 @@ export async function downloadBathaqueCardImage(customer) {
   // Instructions Footer
   ctx.fillStyle = '#94a3b8';
   ctx.font = '12px system-ui, -apple-system, sans-serif';
-  ctx.fillText('Present this QR code at Sniper Car Care to record your wash.', 300, 555);
+  ctx.fillText('Present this QR code at APEX Protection Car Care to record your wash.', 300, 555);
 
   ctx.fillStyle = '#cbd5e1';
   ctx.font = '600 12px system-ui, -apple-system, sans-serif';
@@ -119,12 +119,12 @@ export async function downloadBathaqueCardImage(customer) {
 
   ctx.fillStyle = '#ef4444';
   ctx.font = 'bold 12px system-ui, -apple-system, sans-serif';
-  ctx.fillText('snipercarcare.com', 300, 608);
+  ctx.fillText('APEX Protection Car Care', 300, 608);
 
   // 3. Trigger Browser Download
   const link = document.createElement('a');
   const cleanName = (customerName || 'Customer').replace(/[^a-zA-Z0-9_-]/g, '_');
-  link.download = `Sniper_Loyalty_Card_${bathaqueId}_${cleanName}.png`;
+  link.download = `APEX_Loyalty_Card_${bathaqueId}_${cleanName}.png`;
   link.href = canvas.toDataURL('image/png');
   document.body.appendChild(link);
   link.click();

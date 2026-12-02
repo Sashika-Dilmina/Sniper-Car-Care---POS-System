@@ -411,7 +411,7 @@ exports.updateVIPBooking = asyncHandler(async (req, res) => {
 
           if (targetCustomerId && parseFloat(order.total) > 0 && !(parseFloat(order.discount || 0) > 0)) {
             const [custRows] = await db.query('SELECT province FROM customers WHERE id = ?', [targetCustomerId]);
-            const isExemptEmirate = custRows.length > 0 && (custRows[0].province === 'Garage' || custRows[0].province === 'Sniper car care');
+            const isExemptEmirate = custRows.length > 0 && (custRows[0].province === 'Garage' || custRows[0].province === 'Sniper car care' || custRows[0].province === 'APEX Protection Car Care');
             if (!isExemptEmirate) {
               const { ensureLoyaltyRow, incrementWashStamp } = require('../utils/loyaltyStamps');
               await ensureLoyaltyRow(db, targetCustomerId);
@@ -445,7 +445,7 @@ exports.updateVIPBooking = asyncHandler(async (req, res) => {
               ? new Date(currentBooking.appointment_date).toLocaleDateString('en-GB') // e.g. DD/MM/YYYY
               : '';
             const formattedTime = currentBooking.appointment_time || '';
-            const message = `Your VIP ${currentBooking.service_type} booking has been confirmed! Your appointment is scheduled for ${formattedDate} at ${formattedTime}. Thank you for choosing Sniper Car Care!`;
+            const message = `Your VIP ${currentBooking.service_type} booking has been confirmed! Your appointment is scheduled for ${formattedDate} at ${formattedTime}. Thank you for choosing APEX Protection Car Care!`;
             
             await db.query(
               'INSERT INTO customer_notifications (vehicle_plate, title, message) VALUES (?, ?, ?)',

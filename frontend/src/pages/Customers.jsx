@@ -275,7 +275,7 @@ const CustomersContent = () => {
   const handleAddSubmit = async (e) => {
     e.preventDefault();
     
-    const isNoVehicle = newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care';
+    const isNoVehicle = newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care' || newCustomer.emirate === 'APEX Protection Car Care';
     if (!newCustomer.name || !newCustomer.phone || !newCustomer.emirate || (!isNoVehicle && !newCustomer.plate_number)) {
       toast.error('Please fill in all required fields');
       return;
@@ -472,12 +472,12 @@ const CustomersContent = () => {
                         <option value="Ras Al Khaimah">Ras Al Khaimah</option>
                         <option value="Fujairah">Fujairah</option>
                         <option value="Garage">Garage</option>
-                        <option value="Sniper car care">Sniper car care</option>
+                        <option value="APEX Protection Car Care">APEX Protection Car Care</option>
                       </select>
                     </div>
 
                     {/* Plate Code Dropdown */}
-                    {!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care') && (
+                    {!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care' || newCustomer.emirate === 'APEX Protection Car Care') && (
                       <div>
                         <label className="block text-xs font-bold text-gray-600 mb-1">Plate Code *</label>
                         <SearchableSelect
@@ -491,12 +491,12 @@ const CustomersContent = () => {
                   </div>
 
                   {/* Plate Number Input */}
-                  {!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care') && (
+                  {!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care' || newCustomer.emirate === 'APEX Protection Car Care') && (
                     <div className="mt-3">
                       <label className="block text-xs font-bold text-gray-600 mb-1">Plate Number *</label>
                       <input
                         type="text"
-                        required={!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care')}
+                        required={!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care' || newCustomer.emirate === 'APEX Protection Car Care')}
                         value={newCustomer.plate_number}
                         onChange={(e) => setNewCustomer({ ...newCustomer, plate_number: e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() })}
                         className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-primary-500 outline-none font-mono"
@@ -507,7 +507,7 @@ const CustomersContent = () => {
                 </div>
 
                 {/* Plate Preview */}
-                {!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care') && (
+                {!(newCustomer.emirate === 'Garage' || newCustomer.emirate === 'Sniper car care' || newCustomer.emirate === 'APEX Protection Car Care') && (
                   <VehiclePlatePreview 
                     emirate={newCustomer.emirate} 
                     plateCode={newCustomer.plate_code} 
@@ -1130,8 +1130,8 @@ const CustomersContent = () => {
                 {/* Brand Header */}
                 <div className="space-y-2">
                   <span className="text-center leading-tight block">
-                    <span className="block text-4xl font-black italic tracking-tight text-black">SNIPER</span>
-                    <span className="block text-xs font-bold text-red-600 tracking-[0.25em] uppercase mt-1">Car Care</span>
+                    <span className="block text-4xl font-black italic tracking-tight text-black">APEX</span>
+                    <span className="block text-xs font-bold text-red-600 tracking-[0.2em] uppercase mt-1">Protection Car Care</span>
                   </span>
                   <div className="h-0.5 bg-red-600 w-16 mx-auto rounded-full mt-3"></div>
                 </div>
@@ -1160,7 +1160,7 @@ const CustomersContent = () => {
 
                 {/* Footer Info */}
                 <div className="pt-4 border-t border-gray-200 text-[10px] font-bold text-gray-500 tracking-wide uppercase">
-                  Thank you for choosing Sniper Car Care!
+                  Thank you for choosing APEX Protection Car Care!
                 </div>
               </div>
             </div>

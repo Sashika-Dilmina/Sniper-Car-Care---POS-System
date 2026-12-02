@@ -604,7 +604,7 @@ const Reports = () => {
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({
               files: [file],
-              title: 'Sniper Car Care Report',
+              title: 'APEX Protection Car Care Report',
               text: 'Please find the attached PDF report.'
             });
             toast.success('Report PDF shared successfully!');
@@ -615,7 +615,7 @@ const Reports = () => {
         }
         
         // Fallback to text link if navigator.share fails or is not supported
-        const message = `Check out the Sniper Car Care report: ${fullPdfUrl}`;
+        const message = `Check out the APEX Protection Car Care report: ${fullPdfUrl}`;
         const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
         window.open(whatsappUrl, '_blank');
         toast.success('Opened PDF report link in browser.');
@@ -1571,7 +1571,7 @@ const Reports = () => {
 
                 {/* Print Footer */}
                 <div className="hidden print:block pt-12 text-center text-[10px] text-gray-400 border-t border-dashed">
-                  Thank you for choosing Sniper Car Care POS System.
+                  Thank you for choosing APEX Protection Car Care POS System.
                 </div>
               </div>
 
@@ -1686,7 +1686,7 @@ const Reports = () => {
             <div className="space-y-6 print-full-width">
               {/* Report Header */}
               <div className="text-center border-b pb-4 mb-4">
-                <h1 className="text-2xl font-black uppercase tracking-wide">SNIPER CAR CARE</h1>
+                <h1 className="text-2xl font-black uppercase tracking-wide">APEX PROTECTION CAR CARE</h1>
                 <p className="text-sm font-semibold text-gray-500">Business Location: Kalba Sharjah</p>
                 <h2 className="text-xl font-bold mt-2">Commission Report</h2>
                 <p className="text-sm text-gray-600">
@@ -1848,7 +1848,7 @@ const Reports = () => {
             <div className="space-y-6 print-full-width">
               {/* Report Header */}
               <div className="text-center border-b pb-4 mb-4">
-                <h1 className="text-2xl font-black uppercase tracking-wide">SNIPER CAR CARE</h1>
+                <h1 className="text-2xl font-black uppercase tracking-wide">APEX PROTECTION CAR CARE</h1>
                 <p className="text-sm font-semibold text-gray-500">Business Location: Kalba Sharjah</p>
                 <h2 className="text-xl font-bold mt-2">Service Wise Report</h2>
                 <p className="text-sm text-gray-600">
@@ -2104,7 +2104,7 @@ const Reports = () => {
               <div className="space-y-6 print-full-width">
                 {/* Report Header for printing */}
                 <div className="hidden print:block text-center border-b pb-4">
-                  <h1 className="text-2xl font-black uppercase tracking-wide">SNIPER CAR CARE</h1>
+                  <h1 className="text-2xl font-black uppercase tracking-wide">APEX PROTECTION CAR CARE</h1>
                   <h2 className="text-base font-bold text-gray-650">Stock Inventory & Sales Report</h2>
                   <p className="text-xs text-gray-450 mt-1">Period: {periodLabel}</p>
                   <p className="text-xs text-gray-450">Generated At: {new Date().toLocaleString()}</p>

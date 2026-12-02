@@ -53,15 +53,15 @@ const SniperBrandLogo = ({ variant = 'header' }) => {
   if (variant === 'header') {
     return (
       <span className="text-center leading-tight block">
-        <span className="block text-[1.65rem] sm:text-3xl font-black italic tracking-tight text-black">SNIPER</span>
-        <span className="block text-xs sm:text-sm font-bold text-red-600 tracking-[0.2em] uppercase mt-0.5">Car Care</span>
+        <span className="block text-[1.65rem] sm:text-3xl font-black italic tracking-tight text-black">APEX</span>
+        <span className="block text-[10px] sm:text-xs font-bold text-red-600 tracking-[0.18em] uppercase mt-0.5">Protection Car Care</span>
       </span>
     );
   }
   return (
     <h1 className="text-4xl sm:text-5xl md:text-[3.35rem] font-black uppercase tracking-tight text-gray-900 leading-tight">
-      <span className="block">Sniper</span>
-      <span className="block text-red-600">Car Care</span>
+      <span className="block">APEX</span>
+      <span className="block text-red-600">Protection Car Care</span>
     </h1>
   );
 };
@@ -216,7 +216,7 @@ const testimonials = [
   {
     name: 'Ahmed M.',
     location: 'Dubai Desert',
-    quote: 'After a weekend of off-roading, my Jeep looked muddy but Sniper brought it back to showroom condition! Impressive work.',
+    quote: 'After a weekend of off-roading, my Jeep looked muddy but APEX Protection Car Care brought it back to showroom condition! Impressive work.',
     rating: 5,
   },
   {
@@ -1027,7 +1027,7 @@ const LandingPage = () => {
     e.preventDefault();
 
     const isRegistered = !!customerInfo;
-    const isNoVehicle = vipBookingForm.emirate === 'Garage' || vipBookingForm.emirate === 'Sniper car care';
+    const isNoVehicle = vipBookingForm.emirate === 'Garage' || vipBookingForm.emirate === 'Sniper car care' || vipBookingForm.emirate === 'APEX Protection Car Care';
     const requiredFields = isRegistered
       ? (vipBookingForm.name && vipBookingForm.phone && vipBookingForm.service_type)
       : (vipBookingForm.name && vipBookingForm.phone && vipBookingForm.emirate && (isNoVehicle || vipBookingForm.plate_number) && vipBookingForm.service_type);
@@ -1161,7 +1161,7 @@ const LandingPage = () => {
 
     if (!selectedService) return;
 
-    const isNoVehicle = bookingForm.emirate === 'Garage' || bookingForm.emirate === 'Sniper car care';
+    const isNoVehicle = bookingForm.emirate === 'Garage' || bookingForm.emirate === 'Sniper car care' || bookingForm.emirate === 'APEX Protection Car Care';
     if (!bookingForm.name || !bookingForm.phone || !bookingForm.emirate || (!isNoVehicle && !bookingForm.plate_number)) {
       toast.error('Please fill in all required fields');
       return;
@@ -1225,7 +1225,7 @@ const LandingPage = () => {
           </button>
           <a href="#top" className="absolute left-1/2 -translate-x-1/2 flex items-center justify-center max-w-[55%] sm:max-w-none">
             {images.logo ? (
-              <img src={images.logo} alt="Sniper Car Care" className="h-14 sm:h-16 w-auto object-contain" />
+              <img src={images.logo} alt="APEX Protection Car Care" className="h-14 sm:h-16 w-auto object-contain" />
             ) : (
               <SniperBrandLogo variant="header" />
             )}
@@ -1275,7 +1275,7 @@ const LandingPage = () => {
       <section id="top" className="relative w-full max-w-6xl mx-auto px-2 sm:px-4 pt-2">
         <Reveal>
           <div className="relative overflow-hidden rounded-xl border border-gray-200 shadow-sm h-[100px] sm:h-[160px] w-full">
-            <img src={images.hero} alt="Sniper Car Care" className="hero-photo absolute inset-0 h-full w-full object-cover" loading="eager" />
+            <img src={images.hero} alt="APEX Protection Car Care" className="hero-photo absolute inset-0 h-full w-full object-cover" loading="eager" />
             <div className="relative z-10 flex h-[100px] sm:h-[160px] items-center justify-start p-0 h-full w-full">
               <div className="hero-text-panel flex flex-col justify-center w-full px-4 shrink-0">
                 <SniperBrandLogo variant="hero" />
@@ -1428,7 +1428,7 @@ const LandingPage = () => {
                             </div>
                             <div className="p-4 flex flex-col flex-1">
                               <div className="flex justify-between text-[10px] uppercase tracking-widest text-red-600 font-bold">
-                                <span>Sniper</span>
+                                <span>APEX Protection</span>
                                 <span>{typeof product.price === 'number' ? `${product.price} AED` : product.price}</span>
                               </div>
                               <h4 className="mt-2 text-sm font-bold text-gray-900">{product.name}</h4>
@@ -1592,7 +1592,7 @@ const LandingPage = () => {
 
       <footer className="border-t border-gray-200 bg-white py-8">
         <div className="mx-auto flex max-w-6xl flex-col-reverse items-center justify-between gap-4 px-4 text-xs text-gray-500 md:flex-row">
-          <p>© {new Date().getFullYear()} Sniper Car Care. All rights reserved.</p>
+          <p>© {new Date().getFullYear()} APEX Protection Car Care. All rights reserved.</p>
           <div className="flex items-center gap-6">
             <a href="#services" className="hover:text-red-600 transition">Services</a>
             <a href="#reviews" className="hover:text-red-600 transition">Reviews</a>
@@ -1681,12 +1681,12 @@ const LandingPage = () => {
                       <option value="Ras Al Khaimah">Ras Al Khaimah</option>
                       <option value="Fujairah">Fujairah</option>
                       <option value="Garage">Garage</option>
-                      <option value="Sniper car care">Sniper car care</option>
+                      <option value="APEX Protection Car Care">APEX Protection Car Care</option>
                     </select>
                   </div>
 
                   {/* Plate Code Dropdown */}
-                  {!(bookingForm.emirate === 'Garage' || bookingForm.emirate === 'Sniper car care') && (
+                  {!(bookingForm.emirate === 'Garage' || bookingForm.emirate === 'Sniper car care' || bookingForm.emirate === 'APEX Protection Car Care') && (
                     <div>
                       <label className="block text-xs font-bold text-gray-600 mb-1">Plate Code *</label>
                       <SearchableSelect
@@ -1700,12 +1700,12 @@ const LandingPage = () => {
                 </div>
 
                 {/* Plate Number Input */}
-                {!(bookingForm.emirate === 'Garage' || bookingForm.emirate === 'Sniper car care') && (
+                {!(bookingForm.emirate === 'Garage' || bookingForm.emirate === 'Sniper car care' || bookingForm.emirate === 'APEX Protection Car Care') && (
                   <div className="mt-3">
                     <label className="block text-xs font-bold text-gray-600 mb-1">Plate Number *</label>
                     <input
                       type="text"
-                      required={!(bookingForm.emirate === 'Garage' || bookingForm.emirate === 'Sniper car care')}
+                      required={!(bookingForm.emirate === 'Garage' || bookingForm.emirate === 'Sniper car care' || bookingForm.emirate === 'APEX Protection Car Care')}
                       value={bookingForm.plate_number}
                       onChange={(e) => setBookingForm({ ...bookingForm, plate_number: e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() })}
                       className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-red-500 outline-none font-mono text-sm bg-white"
@@ -1716,7 +1716,7 @@ const LandingPage = () => {
               </div>
 
               {/* Plate Live Preview */}
-              {!(bookingForm.emirate === 'Garage' || bookingForm.emirate === 'Sniper car care') && (
+              {!(bookingForm.emirate === 'Garage' || bookingForm.emirate === 'Sniper car care' || bookingForm.emirate === 'APEX Protection Car Care') && (
                 <VehiclePlatePreview 
                   emirate={bookingForm.emirate}
                   plateCode={bookingForm.plate_code}
@@ -1823,12 +1823,12 @@ const LandingPage = () => {
                           <option value="Ras Al Khaimah">Ras Al Khaimah</option>
                           <option value="Fujairah">Fujairah</option>
                           <option value="Garage">Garage</option>
-                          <option value="Sniper car care">Sniper car care</option>
+                          <option value="APEX Protection Car Care">APEX Protection Car Care</option>
                         </select>
                       </div>
 
                       {/* Plate Code Dropdown */}
-                      {!(vipBookingForm.emirate === 'Garage' || vipBookingForm.emirate === 'Sniper car care') && (
+                      {!(vipBookingForm.emirate === 'Garage' || vipBookingForm.emirate === 'Sniper car care' || vipBookingForm.emirate === 'APEX Protection Car Care') && (
                         <div>
                           <label className="block text-xs font-bold text-gray-600 mb-1">Plate Code *</label>
                           <SearchableSelect
@@ -1842,12 +1842,12 @@ const LandingPage = () => {
                     </div>
 
                     {/* Plate Number Input */}
-                    {!(vipBookingForm.emirate === 'Garage' || vipBookingForm.emirate === 'Sniper car care') && (
+                    {!(vipBookingForm.emirate === 'Garage' || vipBookingForm.emirate === 'Sniper car care' || vipBookingForm.emirate === 'APEX Protection Car Care') && (
                       <div className="mt-3">
                         <label className="block text-xs font-bold text-gray-600 mb-1">Plate Number *</label>
                         <input
                           type="text"
-                          required={!customerInfo && !(vipBookingForm.emirate === 'Garage' || vipBookingForm.emirate === 'Sniper car care')}
+                          required={!customerInfo && !(vipBookingForm.emirate === 'Garage' || vipBookingForm.emirate === 'Sniper car care' || vipBookingForm.emirate === 'APEX Protection Car Care')}
                           value={vipBookingForm.plate_number}
                           onChange={(e) => setVipBookingForm({ ...vipBookingForm, plate_number: e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() })}
                           className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-red-500 outline-none font-mono text-sm bg-white"
@@ -1858,7 +1858,7 @@ const LandingPage = () => {
                   </div>
 
                   {/* Plate Live Preview */}
-                  {!(vipBookingForm.emirate === 'Garage' || vipBookingForm.emirate === 'Sniper car care') && (
+                  {!(vipBookingForm.emirate === 'Garage' || vipBookingForm.emirate === 'Sniper car care' || vipBookingForm.emirate === 'APEX Protection Car Care') && (
                     <VehiclePlatePreview 
                       emirate={vipBookingForm.emirate}
                       plateCode={vipBookingForm.plate_code}

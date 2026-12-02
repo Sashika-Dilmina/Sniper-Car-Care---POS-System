@@ -277,7 +277,7 @@ const MobileScanner = () => {
             S
           </span>
           <div>
-            <h1 className="text-sm font-black tracking-wide leading-none">Sniper Scanner</h1>
+            <h1 className="text-sm font-black tracking-wide leading-none">APEX Protection Scanner</h1>
             <p className="text-[10px] text-gray-400 mt-0.5">Staff Mobile Portal</p>
           </div>
         </div>

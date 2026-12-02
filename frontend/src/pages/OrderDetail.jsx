@@ -269,7 +269,7 @@ const OrderDetail = () => {
           if (navigator.canShare && navigator.canShare({ files: [file] })) {
             await navigator.share({
               files: [file],
-              title: `Sniper Car Care Invoice #${order.id}`,
+              title: `APEX Protection Car Care Invoice #${order.id}`,
               text: `Please find the invoice for Order #${order.id} attached.`
             });
             toast.success('Invoice PDF shared successfully!');
@@ -280,7 +280,7 @@ const OrderDetail = () => {
         }
         
         // Fallback to text link if navigator.share fails or is not supported
-        const message = `Check out your Sniper Car Care Invoice #${order.id}: ${fullPdfUrl}`;
+        const message = `Check out your APEX Protection Car Care Invoice #${order.id}: ${fullPdfUrl}`;
         const whatsappUrl = `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
         window.open(whatsappUrl, '_blank');
         toast.success('Opened PDF invoice link in browser.');
@@ -949,7 +949,7 @@ const OrderDetail = () => {
         `}} />
 
         <div className="text-center border-b pb-4">
-          <h1 className="text-3xl font-black tracking-wide">SNIPER CAR CARE</h1>
+          <h1 className="text-2xl font-black tracking-wide">APEX PROTECTION CAR CARE</h1>
           <p className="text-xs text-gray-550">Auto Detailing & Ceramic Coatings</p>
           <p className="text-xs text-gray-500 mt-1">Tel: +971 50 114 6245 | Abu Dhabi, UAE</p>
         </div>
@@ -1048,7 +1048,7 @@ const OrderDetail = () => {
         )}
 
         <div className="text-center pt-8 text-[10px] text-gray-400">
-          <p>Thank you for choosing Sniper Car Care!</p>
+          <p>Thank you for choosing APEX Protection Car Care!</p>
           <p>This is a computer generated invoice. No signature required.</p>
         </div>
       </div>

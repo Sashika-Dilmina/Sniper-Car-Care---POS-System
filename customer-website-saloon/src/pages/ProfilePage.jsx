@@ -110,7 +110,7 @@ const ProfilePage = () => {
                   <div className="flex items-center justify-center gap-2 mb-1">
                     <span className="w-2 h-2 rounded-full bg-red-500 animate-ping"></span>
                     <span className="text-[11px] font-black uppercase tracking-widest text-red-400">
-                      Sniper Loyalty Club
+                      APEX Protection Loyalty Club
                     </span>
                   </div>
                   <h3 className="text-xl font-black text-white">Your Loyalty QR Pass</h3>

@@ -52,7 +52,7 @@ const BathaqueQRModal = ({ customer, onClose }) => {
         {/* Header - Hidden in Print */}
         <div className="bg-gradient-to-r from-gray-900 via-gray-800 to-black p-5 text-white flex justify-between items-center no-print">
           <div>
-            <span className="text-xs uppercase tracking-widest text-red-400 font-bold">Sniper Loyalty Club</span>
+            <span className="text-xs uppercase tracking-widest text-red-400 font-bold">APEX Protection Loyalty Club</span>
             <h2 className="text-xl font-black">Bathaque Loyalty Pass</h2>
           </div>
           <div className="flex gap-2">
@@ -133,8 +133,8 @@ const BathaqueQRModal = ({ customer, onClose }) => {
             <div className="border-b-2 border-gray-100 pb-3">
               <div className="flex items-center justify-between">
                 <div className="text-left">
-                  <span className="text-2xl font-black italic tracking-tighter text-black">SNIPER</span>
-                  <span className="block text-[9px] font-black text-red-600 tracking-[0.3em] uppercase">CAR CARE</span>
+                  <span className="text-2xl font-black italic tracking-tighter text-black">APEX</span>
+                  <span className="block text-[9px] font-black text-red-600 tracking-[0.2em] uppercase">PROTECTION CAR CARE</span>
                 </div>
                 <div className="text-right">
                   <span className="text-[10px] font-bold uppercase tracking-wider bg-black text-white px-2.5 py-1 rounded-full">
@@ -236,7 +236,7 @@ const BathaqueQRModal = ({ customer, onClose }) => {
 
             {/* Card Footer */}
             <div className="pt-2 border-t border-gray-100 text-[9px] font-bold text-gray-400 uppercase tracking-widest">
-              Scan this QR upon arrival at Sniper Car Care
+              Scan this QR upon arrival at APEX Protection Car Care
             </div>
           </div>
         </div>

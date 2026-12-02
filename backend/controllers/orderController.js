@@ -650,7 +650,7 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
       if (pendingServices.length > 0 && order.customer_id_ref) {
         const pointsToAdd = pendingServices.length * 10;
         
-        const isExemptEmirate = order.emirate === 'Garage' || order.emirate === 'Sniper car care';
+        const isExemptEmirate = order.emirate === 'Garage' || order.emirate === 'Sniper car care' || order.emirate === 'APEX Protection Car Care';
         if (!isExemptEmirate) {
           const [loyaltyRows] = await connection.query(
             'SELECT id, points FROM loyalty WHERE customer_id = ?',
@@ -716,7 +716,7 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
           orderId: order.id
         });
 
-        const checkoutMessage = `شكراً لزيارتك لـ Sniper Car Care!\nتم إكمال الخدمة لسيارتك 🚗\nالرجاء إختيار طريقة الدفع وإستكمال العملية عبر الرابط:\n${checkoutUrl}`;
+        const checkoutMessage = `شكراً لزيارتك لـ APEX Protection Car Care!\nتم إكمال الخدمة لسيارتك 🚗\nالرجاء إختيار طريقة الدفع وإستكمال العملية عبر الرابط:\n${checkoutUrl}`;
 
         try {
           await sendReson8Message({
@@ -960,7 +960,7 @@ const sendTapPaymentLink = asyncHandler(async (req, res) => {
   }
 
   const formattedPhone = formatPhoneNumber(phone);
-  const message = `Hello ${order.customer_name || 'Valued Customer'}! Please use the link below to pay AED ${parseFloat(order.total).toFixed(2)} for your Sniper Car Care Order #${id}: ${tapUrl}`;
+  const message = `Hello ${order.customer_name || 'Valued Customer'}! Please use the link below to pay AED ${parseFloat(order.total).toFixed(2)} for your APEX Protection Car Care Order #${id}: ${tapUrl}`;
 
   await sendReson8Message({
     to: formattedPhone,
