@@ -59,9 +59,9 @@ const SniperBrandLogo = ({ variant = 'header' }) => {
     );
   }
   return (
-    <h1 className="text-4xl sm:text-5xl md:text-[3.35rem] font-black uppercase tracking-tight text-gray-900 leading-tight">
-      <span className="block">APEX</span>
-      <span className="block text-red-600">Protection Car Care</span>
+    <h1 className="font-black uppercase tracking-tight text-gray-900 leading-tight">
+      <span className="block text-2xl sm:text-5xl md:text-[3.35rem] leading-none sm:leading-tight">APEX</span>
+      <span className="block text-base sm:text-5xl md:text-[3.35rem] text-red-600 mt-0.5 sm:mt-0">Protection Car Care</span>
     </h1>
   );
 };
