@@ -142,7 +142,7 @@ const FeedbackPage = () => {
         <div className="text-center mb-8">
           <Link to={`/?plate=${encodeURIComponent(plate || '')}`} className="inline-block mb-4">
             <span className="text-2xl font-semibold tracking-tight text-white">
-              Sniper<span className="text-primary-400">CarCare</span>
+              APEX <span className="text-primary-400">Protection Car Care</span>
             </span>
           </Link>
           <h1 className="text-4xl font-bold text-white mb-2">Share Your Feedback</h1>

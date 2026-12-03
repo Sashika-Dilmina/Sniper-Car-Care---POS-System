@@ -13,6 +13,7 @@ const CustomerEdit = () => {
   const [formData, setFormData] = useState({
     name: '',
     phone: '',
+    bathaque_id: '',
     emirate: '',
     plate_code: '',
     plate_number: '',
@@ -61,8 +62,8 @@ const CustomerEdit = () => {
       let emirate = '';
       let plateNumber = '';
       
-      if (plateStr.startsWith('Garage - ') || plateStr.startsWith('Sniper car care - ')) {
-        emirate = plateStr.startsWith('Garage - ') ? 'Garage' : 'Sniper car care';
+      if (plateStr.startsWith('Garage - ') || plateStr.startsWith('Sniper car care - ') || plateStr.startsWith('APEX Protection Car Care - ')) {
+        emirate = plateStr.startsWith('Garage - ') ? 'Garage' : 'APEX Protection Car Care';
         plateNumber = plateStr;
       } else if (parts.length >= 3) {
         plateCode = parts[0];
@@ -75,6 +76,7 @@ const CustomerEdit = () => {
       setFormData({
         name: customer.name || '',
         phone: customer.phone || '+9715',
+        bathaque_id: customer.bathaque_id || '',
         emirate: emirate,
         plate_code: plateCode,
         plate_number: plateNumber,
@@ -99,7 +101,7 @@ const CustomerEdit = () => {
   const handleSubmit = async (e) => {
     e.preventDefault();
     
-    const isNoVehicle = formData.emirate === 'Garage' || formData.emirate === 'Sniper car care';
+    const isNoVehicle = formData.emirate === 'Garage' || formData.emirate === 'Sniper car care' || formData.emirate === 'APEX Protection Car Care';
     if (!formData.name || !formData.phone || (!isNoVehicle && !formData.plate_number) || !formData.vehicle_type) {
       toast.error('Please fill in all required fields');
       return;
@@ -186,6 +188,26 @@ const CustomerEdit = () => {
               <p className="text-xs text-gray-400 mt-1">Numbers only, minimum 9 digits</p>
             </div>
 
+            {/* Bathaque ID */}
+            <div>
+              <div className="flex justify-between items-center mb-2">
+                <label htmlFor="bathaque_id" className="block text-sm font-bold text-gray-700">
+                  Bathaque ID (Optional)
+                </label>
+                <span className="text-[11px] text-red-600 font-bold bg-red-50 px-2 py-0.5 rounded-full">Multi-Vehicle Loyalty</span>
+              </div>
+              <input
+                type="text"
+                id="bathaque_id"
+                name="bathaque_id"
+                value={formData.bathaque_id}
+                onChange={(e) => setFormData(prev => ({ ...prev, bathaque_id: e.target.value.toUpperCase() }))}
+                className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-primary-500 outline-none font-mono font-bold tracking-wider uppercase text-red-600"
+                placeholder="e.g. BQ10293847"
+              />
+              <p className="text-xs text-gray-400 mt-1">Shared customer ID to pool wash stamps across multiple vehicles.</p>
+            </div>
+
             {/* Vehicle Model */}
             <div>
               <label htmlFor="vehicle_type" className="block text-sm font-bold text-gray-700 mb-2">
@@ -232,12 +254,12 @@ const CustomerEdit = () => {
                     <option value="Ras Al Khaimah">Ras Al Khaimah</option>
                     <option value="Fujairah">Fujairah</option>
                     <option value="Garage">Garage</option>
-                    <option value="Sniper car care">Sniper car care</option>
+                    <option value="APEX Protection Car Care">APEX Protection Car Care</option>
                   </select>
                 </div>
 
                 {/* Plate Code */}
-                {!(formData.emirate === 'Garage' || formData.emirate === 'Sniper car care') && (
+                {!(formData.emirate === 'Garage' || formData.emirate === 'Sniper car care' || formData.emirate === 'APEX Protection Car Care') && (
                   <div>
                     <label htmlFor="plate_code" className="block text-sm font-bold text-gray-700 mb-2">
                       Plate Code <span className="text-red-500">*</span>
@@ -252,7 +274,7 @@ const CustomerEdit = () => {
                 )}
 
                 {/* Plate Number */}
-                {!(formData.emirate === 'Garage' || formData.emirate === 'Sniper car care') && (
+                {!(formData.emirate === 'Garage' || formData.emirate === 'Sniper car care' || formData.emirate === 'APEX Protection Car Care') && (
                   <div>
                     <label htmlFor="plate_number" className="block text-sm font-bold text-gray-700 mb-2">
                       Plate Number <span className="text-red-500">*</span>
@@ -264,7 +286,7 @@ const CustomerEdit = () => {
                       value={formData.plate_number}
                       onChange={(e) => setFormData(prev => ({ ...prev, plate_number: e.target.value.replace(/[^a-zA-Z0-9]/g, '').toUpperCase() }))}
                       className="w-full px-4 py-2 border rounded-xl focus:ring-2 focus:ring-primary-500 outline-none font-mono"
-                      required={!(formData.emirate === 'Garage' || formData.emirate === 'Sniper car care')}
+                      required={!(formData.emirate === 'Garage' || formData.emirate === 'Sniper car care' || formData.emirate === 'APEX Protection Car Care')}
                       placeholder="12345"
                     />
                   </div>
@@ -272,7 +294,7 @@ const CustomerEdit = () => {
               </div>
 
               {/* Plate Live Preview */}
-              {!(formData.emirate === 'Garage' || formData.emirate === 'Sniper car care') && (
+              {!(formData.emirate === 'Garage' || formData.emirate === 'Sniper car care' || formData.emirate === 'APEX Protection Car Care') && (
                 <VehiclePlatePreview 
                   emirate={formData.emirate}
                   plateCode={formData.plate_code}

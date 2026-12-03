@@ -30,7 +30,7 @@ const Login = () => {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary-500 to-primary-700">
       <div className="bg-white p-8 rounded-lg shadow-xl w-full max-w-md">
         <div className="text-center mb-8">
-          <h1 className="text-3xl font-bold text-primary-600 mb-2">Sniper Car Care</h1>
+          <h1 className="text-2xl sm:text-3xl font-bold text-primary-600 mb-2">APEX Protection Car Care</h1>
           <p className="text-gray-600">ANPR POS System</p>
         </div>
 

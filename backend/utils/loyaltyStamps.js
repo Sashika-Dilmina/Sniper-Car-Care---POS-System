@@ -26,22 +26,41 @@ async function ensureLoyaltyRow(connection, customerId) {
  */
 async function incrementWashStamp(connection, customerId) {
   const row = await ensureLoyaltyRow(connection, customerId);
-  let stamps = Number(row.wash_stamps) || 0;
-  let freeWashEarned = false;
-
-  if (stamps < 5) {
-    stamps += 1;
-    if (stamps === 5) {
-      freeWashEarned = true;
-    }
-  }
+  const stamps = (Number(row.wash_stamps) || 0) + 1;
+  const freeWashEarned = stamps % 5 === 0;
+  const pendingFreeWashes = Math.floor(stamps / 5);
 
   await connection.query('UPDATE loyalty SET wash_stamps = ? WHERE customer_id = ?', [
     stamps,
     customerId,
   ]);
 
-  return { wash_stamps: stamps, free_wash_earned: freeWashEarned };
+  return {
+    wash_stamps: stamps,
+    current_stamps: stamps % 5,
+    pending_free_washes: pendingFreeWashes,
+    free_wash_earned: freeWashEarned,
+    stamp_incremented: true,
+  };
+}
+
+async function decrementWashStamp(connection, customerId) {
+  const [rows] = await connection.query(
+    'SELECT wash_stamps FROM loyalty WHERE customer_id = ?',
+    [customerId]
+  );
+
+  if (rows.length === 0) {
+    return { wash_stamps: 0, free_wash_earned: false };
+  }
+
+  const stamps = Math.max(0, (Number(rows[0].wash_stamps) || 0) - 1);
+  await connection.query('UPDATE loyalty SET wash_stamps = ? WHERE customer_id = ?', [
+    stamps,
+    customerId,
+  ]);
+
+  return { wash_stamps: stamps, free_wash_earned: false };
 }
 
 async function resetWashStamps(connection, customerId) {
@@ -79,6 +98,7 @@ async function getWashStamps(connectionOrPool, customerId) {
 module.exports = {
   ensureLoyaltyRow,
   incrementWashStamp,
+  decrementWashStamp,
   resetWashStamps,
   getWashStamps,
 };
