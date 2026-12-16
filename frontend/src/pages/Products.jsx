@@ -361,9 +361,7 @@ const Products = () => {
               )}
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Selling Price</th>
               <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Stock</th>
-              {user?.role === 'admin' && (
-                <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-              )}
+              <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-gray-200">
@@ -446,18 +444,22 @@ const Products = () => {
                       >
                         {product.is_active !== 0 ? '👁️ Active' : '👁️‍🗨️ Inactive'}
                       </button>
-                      <button
-                        onClick={() => handleEdit(product)}
-                        className="text-primary-600 hover:underline"
-                      >
-                        Edit
-                      </button>
-                      <button
-                        onClick={() => handleDelete(product.id)}
-                        className="text-red-600 hover:underline"
-                      >
-                        Delete
-                      </button>
+                      {user?.role === 'admin' && (
+                        <>
+                          <button
+                            onClick={() => handleEdit(product)}
+                            className="text-primary-600 hover:underline"
+                          >
+                            Edit
+                          </button>
+                          <button
+                            onClick={() => handleDelete(product.id)}
+                            className="text-red-600 hover:underline"
+                          >
+                            Delete
+                          </button>
+                        </>
+                      )}
                     </td>
                 </tr>
               ))

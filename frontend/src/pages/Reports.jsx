@@ -3,6 +3,7 @@ import { useSearchParams } from 'react-router-dom';
 import axios from 'axios';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import DateFilterPreset, { getPresetDateRange } from '../components/DateFilterPreset';
 
 const Reports = () => {
   const { user } = useAuth();
@@ -20,48 +21,58 @@ const Reports = () => {
     }
   }, [tabParam, user]);
 
+  const todayStr = getPresetDateRange('today').startDate;
+
   // Daily Summary State
-  const [dailyDate, setDailyDate] = useState(new Date().toISOString().split('T')[0]);
+  const [dailyPreset, setDailyPreset] = useState('today');
+  const [dailyDate, setDailyDate] = useState(todayStr);
   const [dailyReport, setDailyReport] = useState(null);
   const [dailyLoading, setDailyLoading] = useState(false);
 
   // Credit Report State
-  const [creditStartDate, setCreditStartDate] = useState('');
-  const [creditEndDate, setCreditEndDate] = useState('');
+  const [creditPreset, setCreditPreset] = useState('today');
+  const [creditStartDate, setCreditStartDate] = useState(todayStr);
+  const [creditEndDate, setCreditEndDate] = useState(todayStr);
   const [creditReport, setCreditReport] = useState(null);
   const [creditLoading, setCreditLoading] = useState(false);
 
   // Payment Type State
-  const [paymentStartDate, setPaymentStartDate] = useState('');
-  const [paymentEndDate, setPaymentEndDate] = useState('');
+  const [paymentPreset, setPaymentPreset] = useState('today');
+  const [paymentStartDate, setPaymentStartDate] = useState(todayStr);
+  const [paymentEndDate, setPaymentEndDate] = useState(todayStr);
   const [paymentReport, setPaymentReport] = useState(null);
   const [paymentLoading, setPaymentLoading] = useState(false);
 
   // Customer Wise State
-  const [customerStartDate, setCustomerStartDate] = useState('');
-  const [customerEndDate, setCustomerEndDate] = useState('');
+  const [customerPreset, setCustomerPreset] = useState('today');
+  const [customerStartDate, setCustomerStartDate] = useState(todayStr);
+  const [customerEndDate, setCustomerEndDate] = useState(todayStr);
   const [customerReport, setCustomerReport] = useState(null);
   const [customerLoading, setCustomerLoading] = useState(false);
 
   // Supplier Payment State
-  const [supplierStartDate, setSupplierStartDate] = useState('');
-  const [supplierEndDate, setSupplierEndDate] = useState('');
+  const [supplierPreset, setSupplierPreset] = useState('today');
+  const [supplierStartDate, setSupplierStartDate] = useState(todayStr);
+  const [supplierEndDate, setSupplierEndDate] = useState(todayStr);
   const [supplierReport, setSupplierReport] = useState(null);
   const [supplierLoading, setSupplierLoading] = useState(false);
 
   // Purchases State
-  const [purchaseStartDate, setPurchaseStartDate] = useState('');
-  const [purchaseEndDate, setPurchaseEndDate] = useState('');
+  const [purchasePreset, setPurchasePreset] = useState('today');
+  const [purchaseStartDate, setPurchaseStartDate] = useState(todayStr);
+  const [purchaseEndDate, setPurchaseEndDate] = useState(todayStr);
   const [purchaseReport, setPurchaseReport] = useState(null);
   const [purchaseLoading, setPurchaseLoading] = useState(false);
 
   // Profit & Loss State
-  const [plStartDate, setPlStartDate] = useState('');
-  const [plEndDate, setPlEndDate] = useState('');
+  const [plPreset, setPlPreset] = useState('today');
+  const [plStartDate, setPlStartDate] = useState(todayStr);
+  const [plEndDate, setPlEndDate] = useState(todayStr);
   const [plReport, setPlReport] = useState(null);
   const [plLoading, setPlLoading] = useState(false);
 
   // Stock Report State
+  const [stockPreset, setStockPreset] = useState('all_time');
   const [stockStartDate, setStockStartDate] = useState('');
   const [stockEndDate, setStockEndDate] = useState('');
   const [stockReport, setStockReport] = useState(null);
@@ -69,14 +80,16 @@ const Reports = () => {
   const [stockLoading, setStockLoading] = useState(false);
 
   // Commission Report State
-  const [commissionStartDate, setCommissionStartDate] = useState('');
-  const [commissionEndDate, setCommissionEndDate] = useState('');
+  const [commissionPreset, setCommissionPreset] = useState('today');
+  const [commissionStartDate, setCommissionStartDate] = useState(todayStr);
+  const [commissionEndDate, setCommissionEndDate] = useState(todayStr);
   const [commissionReport, setCommissionReport] = useState(null);
   const [commissionLoading, setCommissionLoading] = useState(false);
 
   // Service Sales Report State
-  const [serviceSalesStartDate, setServiceSalesStartDate] = useState('');
-  const [serviceSalesEndDate, setServiceSalesEndDate] = useState('');
+  const [serviceSalesPreset, setServiceSalesPreset] = useState('today');
+  const [serviceSalesStartDate, setServiceSalesStartDate] = useState(todayStr);
+  const [serviceSalesEndDate, setServiceSalesEndDate] = useState(todayStr);
   const [serviceSalesReport, setServiceSalesReport] = useState(null);
   const [serviceSalesLoading, setServiceSalesLoading] = useState(false);
 
@@ -774,16 +787,44 @@ const Reports = () => {
       {activeTab === 'daily' && (
         <div className="bg-white p-6 rounded-lg shadow">
           <h2 className="text-xl font-bold mb-4">Daily Business Summary</h2>
-          <div className="mb-4 flex gap-4 items-end no-print">
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
-              <input
-                type="date"
-                value={dailyDate}
-                onChange={(e) => setDailyDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
+          <div className="mb-4 flex flex-col sm:flex-row gap-4 items-end no-print">
+            <div className="w-full sm:w-52">
+              <label className="block text-sm font-medium text-gray-700 mb-2">Date Filter</label>
+              <select
+                value={dailyPreset}
+                onChange={(e) => {
+                  const next = e.target.value;
+                  setDailyPreset(next);
+                  if (next === 'today' || next === 'yesterday') {
+                    const range = getPresetDateRange(next);
+                    if (range) setDailyDate(range.startDate);
+                  }
+                }}
+                className="w-full px-4 py-2 border rounded-lg bg-white font-medium text-gray-800"
+              >
+                <option value="today">Today</option>
+                <option value="yesterday">Yesterday</option>
+                <option value="custom">Custom</option>
+              </select>
             </div>
+            {dailyPreset === 'custom' ? (
+              <div className="flex-1 w-full">
+                <label className="block text-sm font-medium text-gray-700 mb-2">Date</label>
+                <input
+                  type="date"
+                  value={dailyDate}
+                  onChange={(e) => setDailyDate(e.target.value)}
+                  className="w-full px-4 py-2 border rounded-lg"
+                />
+              </div>
+            ) : (
+              <div className="flex-1 w-full">
+                <label className="block text-sm font-medium text-gray-500 mb-2">Selected Date</label>
+                <div className="w-full px-4 py-2 border rounded-lg bg-gray-50 text-sm font-semibold text-gray-700">
+                  {dailyDate}
+                </div>
+              </div>
+            )}
             <button
               onClick={fetchDailySummary}
               disabled={dailyLoading}
@@ -979,26 +1020,16 @@ const Reports = () => {
       {activeTab === 'payment' && (
         <div className="bg-white p-6 rounded-lg shadow">
           <h2 className="text-xl font-bold mb-4">Payment Type Report</h2>
-          <div className="mb-4 grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-              <input
-                type="date"
-                value={paymentStartDate}
-                onChange={(e) => setPaymentStartDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-              <input
-                type="date"
-                value={paymentEndDate}
-                onChange={(e) => setPaymentEndDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
-            <div className="flex items-end gap-2">
+          <div className="mb-4 flex flex-col lg:flex-row gap-4 items-end no-print">
+            <DateFilterPreset
+              preset={paymentPreset}
+              onPresetChange={setPaymentPreset}
+              startDate={paymentStartDate}
+              endDate={paymentEndDate}
+              onStartDateChange={setPaymentStartDate}
+              onEndDateChange={setPaymentEndDate}
+            />
+            <div className="flex items-end gap-2 w-full lg:w-auto">
               <button
                 onClick={fetchPaymentTypeReport}
                 disabled={paymentLoading}
@@ -1119,26 +1150,16 @@ const Reports = () => {
       {activeTab === 'customer' && (
         <div className="bg-white p-6 rounded-lg shadow">
           <h2 className="text-xl font-bold mb-4">Customer Wise Report</h2>
-          <div className="mb-4 grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-              <input
-                type="date"
-                value={customerStartDate}
-                onChange={(e) => setCustomerStartDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-              <input
-                type="date"
-                value={customerEndDate}
-                onChange={(e) => setCustomerEndDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
-            <div className="flex items-end gap-2">
+          <div className="mb-4 flex flex-col lg:flex-row gap-4 items-end no-print">
+            <DateFilterPreset
+              preset={customerPreset}
+              onPresetChange={setCustomerPreset}
+              startDate={customerStartDate}
+              endDate={customerEndDate}
+              onStartDateChange={setCustomerStartDate}
+              onEndDateChange={setCustomerEndDate}
+            />
+            <div className="flex items-end gap-2 w-full lg:w-auto">
               <button
                 onClick={fetchCustomerWiseReport}
                 disabled={customerLoading}
@@ -1208,26 +1229,16 @@ const Reports = () => {
       {activeTab === 'supplier' && (
         <div className="bg-white p-6 rounded-lg shadow">
           <h2 className="text-xl font-bold mb-4">Supplier Payment Report</h2>
-          <div className="mb-4 grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-              <input
-                type="date"
-                value={supplierStartDate}
-                onChange={(e) => setSupplierStartDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-              <input
-                type="date"
-                value={supplierEndDate}
-                onChange={(e) => setSupplierEndDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
-            <div className="flex items-end gap-2">
+          <div className="mb-4 flex flex-col lg:flex-row gap-4 items-end no-print">
+            <DateFilterPreset
+              preset={supplierPreset}
+              onPresetChange={setSupplierPreset}
+              startDate={supplierStartDate}
+              endDate={supplierEndDate}
+              onStartDateChange={setSupplierStartDate}
+              onEndDateChange={setSupplierEndDate}
+            />
+            <div className="flex items-end gap-2 w-full lg:w-auto">
               <button
                 onClick={fetchSupplierPaymentReport}
                 disabled={supplierLoading}
@@ -1287,26 +1298,16 @@ const Reports = () => {
       {activeTab === 'purchases' && (
         <div className="bg-white p-6 rounded-lg shadow">
           <h2 className="text-xl font-bold mb-4">Purchase of Items Report</h2>
-          <div className="mb-4 grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-              <input
-                type="date"
-                value={purchaseStartDate}
-                onChange={(e) => setPurchaseStartDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-              <input
-                type="date"
-                value={purchaseEndDate}
-                onChange={(e) => setPurchaseEndDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
-            <div className="flex items-end gap-2">
+          <div className="mb-4 flex flex-col lg:flex-row gap-4 items-end no-print">
+            <DateFilterPreset
+              preset={purchasePreset}
+              onPresetChange={setPurchasePreset}
+              startDate={purchaseStartDate}
+              endDate={purchaseEndDate}
+              onStartDateChange={setPurchaseStartDate}
+              onEndDateChange={setPurchaseEndDate}
+            />
+            <div className="flex items-end gap-2 w-full lg:w-auto">
               <button
                 onClick={fetchPurchasesReport}
                 disabled={purchaseLoading}
@@ -1393,25 +1394,15 @@ const Reports = () => {
       {activeTab === 'business_summary' && (
         <div className="bg-white p-6 rounded-lg shadow space-y-6">
           <h2 className="text-xl font-bold mb-4">Business Summary Report</h2>
-          <div className="mb-4 flex flex-col sm:flex-row gap-4 items-end bg-gray-50 p-4 rounded-xl border no-print">
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-              <input
-                type="date"
-                value={plStartDate}
-                onChange={(e) => setPlStartDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-              <input
-                type="date"
-                value={plEndDate}
-                onChange={(e) => setPlEndDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
+          <div className="mb-4 flex flex-col lg:flex-row gap-4 items-end bg-gray-50 p-4 rounded-xl border no-print">
+            <DateFilterPreset
+              preset={plPreset}
+              onPresetChange={setPlPreset}
+              startDate={plStartDate}
+              endDate={plEndDate}
+              onStartDateChange={setPlStartDate}
+              onEndDateChange={setPlEndDate}
+            />
             <button
               onClick={fetchProfitLossReport}
               disabled={plLoading}
@@ -1652,25 +1643,15 @@ const Reports = () => {
       {activeTab === 'commission' && (
         <div className="bg-white p-6 rounded-lg shadow">
           <h2 className="text-xl font-bold mb-4">Commission Report</h2>
-          <div className="mb-4 grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-              <input
-                type="date"
-                value={commissionStartDate}
-                onChange={(e) => setCommissionStartDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-              <input
-                type="date"
-                value={commissionEndDate}
-                onChange={(e) => setCommissionEndDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
+          <div className="mb-4 flex flex-col lg:flex-row gap-4 items-end no-print">
+            <DateFilterPreset
+              preset={commissionPreset}
+              onPresetChange={setCommissionPreset}
+              startDate={commissionStartDate}
+              endDate={commissionEndDate}
+              onStartDateChange={setCommissionStartDate}
+              onEndDateChange={setCommissionEndDate}
+            />
             <div className="flex items-end">
               <button
                 onClick={fetchCommissionReport}
@@ -1814,25 +1795,15 @@ const Reports = () => {
       {activeTab === 'service_sales' && (
         <div className="bg-white p-6 rounded-lg shadow">
           <h2 className="text-xl font-bold mb-4">Service Sales Report</h2>
-          <div className="mb-4 grid grid-cols-1 md:grid-cols-3 gap-4 no-print">
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-              <input
-                type="date"
-                value={serviceSalesStartDate}
-                onChange={(e) => setServiceSalesStartDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-              <input
-                type="date"
-                value={serviceSalesEndDate}
-                onChange={(e) => setServiceSalesEndDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
+          <div className="mb-4 flex flex-col lg:flex-row gap-4 items-end no-print">
+            <DateFilterPreset
+              preset={serviceSalesPreset}
+              onPresetChange={setServiceSalesPreset}
+              startDate={serviceSalesStartDate}
+              endDate={serviceSalesEndDate}
+              onStartDateChange={setServiceSalesStartDate}
+              onEndDateChange={setServiceSalesEndDate}
+            />
             <div className="flex items-end">
               <button
                 onClick={fetchServiceSalesReport}
@@ -2040,25 +2011,16 @@ const Reports = () => {
             </div>
           </div>
 
-          <div className="mb-4 flex flex-col sm:flex-row gap-4 items-end bg-gray-50 p-4 rounded-xl border no-print">
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-              <input
-                type="date"
-                value={stockStartDate}
-                onChange={(e) => setStockStartDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg bg-white"
-              />
-            </div>
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-              <input
-                type="date"
-                value={stockEndDate}
-                onChange={(e) => setStockEndDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg bg-white"
-              />
-            </div>
+          <div className="mb-4 flex flex-col lg:flex-row gap-4 items-end bg-gray-50 p-4 rounded-xl border no-print">
+            <DateFilterPreset
+              includeAllTime
+              preset={stockPreset}
+              onPresetChange={setStockPreset}
+              startDate={stockStartDate}
+              endDate={stockEndDate}
+              onStartDateChange={setStockStartDate}
+              onEndDateChange={setStockEndDate}
+            />
             <div className="flex gap-2">
               <button
                 onClick={() => fetchStockReport()}
@@ -2071,6 +2033,7 @@ const Reports = () => {
                 <button
                   type="button"
                   onClick={() => {
+                    setStockPreset('all_time');
                     setStockStartDate('');
                     setStockEndDate('');
                     fetchStockReport('', '');
@@ -2285,25 +2248,15 @@ const Reports = () => {
       {activeTab === 'credit' && (
         <div className="bg-white p-6 rounded-lg shadow space-y-6">
           <h2 className="text-xl font-bold mb-4">Credit Report</h2>
-          <div className="mb-4 flex flex-col sm:flex-row gap-4 items-end bg-gray-50 p-4 rounded-xl border no-print">
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-2">Start Date</label>
-              <input
-                type="date"
-                value={creditStartDate}
-                onChange={(e) => setCreditStartDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
-            <div className="flex-1">
-              <label className="block text-sm font-medium text-gray-700 mb-2">End Date</label>
-              <input
-                type="date"
-                value={creditEndDate}
-                onChange={(e) => setCreditEndDate(e.target.value)}
-                className="w-full px-4 py-2 border rounded-lg"
-              />
-            </div>
+          <div className="mb-4 flex flex-col lg:flex-row gap-4 items-end bg-gray-50 p-4 rounded-xl border no-print">
+            <DateFilterPreset
+              preset={creditPreset}
+              onPresetChange={setCreditPreset}
+              startDate={creditStartDate}
+              endDate={creditEndDate}
+              onStartDateChange={setCreditStartDate}
+              onEndDateChange={setCreditEndDate}
+            />
             <button
               onClick={fetchCreditReport}
               disabled={creditLoading}
@@ -2442,7 +2395,9 @@ const Reports = () => {
                         <th className="px-4 py-2 text-left">Opened At</th>
                         <th className="px-4 py-2 text-left">Closed By / At</th>
                         <th className="px-4 py-2 text-left">Status</th>
-                        <th className="px-4 py-2 text-right font-bold">Starting Cash</th>
+                        {user?.role === 'admin' && (
+                          <th className="px-4 py-2 text-right font-bold">Starting Cash</th>
+                        )}
                         <th className="px-4 py-2 text-right font-bold">Closed Amount</th>
                         <th className="px-4 py-2 text-center">Action</th>
                       </tr>
@@ -2476,9 +2431,11 @@ const Reports = () => {
                               {reg.status.toUpperCase()}
                             </span>
                           </td>
-                          <td className="px-4 py-2 text-right">
-                            AED {parseFloat(reg.opening_balance).toFixed(2)}
-                          </td>
+                          {user?.role === 'admin' && (
+                            <td className="px-4 py-2 text-right">
+                              AED {parseFloat(reg.opening_balance).toFixed(2)}
+                            </td>
+                          )}
                           <td className="px-4 py-2 text-right">
                             {reg.closed_amount !== null 
                               ? `AED ${parseFloat(reg.closed_amount).toFixed(2)}` 
@@ -2539,10 +2496,12 @@ const Reports = () => {
                 </div>
 
                 <div className="space-y-2 pt-2">
-                  <div className="flex justify-between">
-                    <span>Opening Balance</span>
-                    <span className="font-semibold">{selectedRegisterReport.opening_balance.toFixed(3)}</span>
-                  </div>
+                  {user?.role === 'admin' && (
+                    <div className="flex justify-between">
+                      <span>Opening Balance</span>
+                      <span className="font-semibold">{selectedRegisterReport.opening_balance.toFixed(3)}</span>
+                    </div>
+                  )}
                   {user?.role === 'admin' && (
                     <>
                       <div className="flex justify-between">
@@ -2634,10 +2593,12 @@ const Reports = () => {
           </div>
 
           <div className="space-y-2 pt-2">
-            <div className="flex justify-between">
-              <span>Opening Balance</span>
-              <span className="font-semibold">{selectedRegisterReport.opening_balance.toFixed(3)}</span>
-            </div>
+            {user?.role === 'admin' && (
+              <div className="flex justify-between">
+                <span>Opening Balance</span>
+                <span className="font-semibold">{selectedRegisterReport.opening_balance.toFixed(3)}</span>
+              </div>
+            )}
             {user?.role === 'admin' && (
               <>
                 <div className="flex justify-between">

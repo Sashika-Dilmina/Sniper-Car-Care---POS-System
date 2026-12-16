@@ -559,7 +559,9 @@ function generatePDFReport(tab, data, params, outputPath) {
         currentY = drawRow('Status', report.status.toUpperCase(), currentY, true);
         currentY = drawRow('Opened At', formatDate(report.opened_at), currentY);
         currentY = drawRow('Closed At', formatDate(report.closed_at), currentY);
-        currentY = drawRow('Opening Balance', `AED ${parseFloat(report.opening_balance).toFixed(3)}`, currentY);
+        if (params.isAdmin !== false) {
+          currentY = drawRow('Opening Balance', `AED ${parseFloat(report.opening_balance).toFixed(3)}`, currentY);
+        }
         currentY = drawRow('Closing Balance (System)', report.closing_balance ? `AED ${parseFloat(report.closing_balance).toFixed(3)}` : 'N/A', currentY);
         currentY = drawRow('Closed Amount (Actual)', report.closed_amount ? `AED ${parseFloat(report.closed_amount).toFixed(3)}` : 'N/A', currentY);
         if (report.closed_amount !== null && report.closing_balance !== null) {

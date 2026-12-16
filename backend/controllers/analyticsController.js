@@ -1845,14 +1845,15 @@ const buildCommissionData = async ({ start_date, end_date } = {}) => {
   const [saloonServices] = await pool.query(`
     SELECT
       p.name as service_name,
-      COUNT(s.id) as quantity,
-      COUNT(s.id) * 1 as commission
+      COUNT(DISTINCT s.id) as quantity,
+      COUNT(DISTINCT s.id) * 1 as commission
     FROM products p
     LEFT JOIN services s ON (s.service_name = p.name OR s.service_name LIKE CONCAT(p.name, ' (%'))
       AND s.vehicle_type = 'Saloon'
       AND s.status = 'completed'
       ${dateFilter}
     WHERE p.category = 'Services'
+      AND p.vehicle_type IN ('Saloon', 'Both')
       AND p.name IN ('Full Body Service', 'Double Soap', 'Ceramic Wash')
       AND (p.is_deleted = 0 OR p.is_deleted IS NULL)
     GROUP BY p.name
@@ -1863,14 +1864,15 @@ const buildCommissionData = async ({ start_date, end_date } = {}) => {
   const [fourx4Services] = await pool.query(`
     SELECT
       p.name as service_name,
-      COUNT(s.id) as quantity,
-      COUNT(s.id) * 1 as commission
+      COUNT(DISTINCT s.id) as quantity,
+      COUNT(DISTINCT s.id) * 1 as commission
     FROM products p
     LEFT JOIN services s ON (s.service_name = p.name OR s.service_name LIKE CONCAT(p.name, ' (%'))
       AND s.vehicle_type = '4x4'
       AND s.status = 'completed'
       ${dateFilter}
     WHERE p.category = 'Services'
+      AND p.vehicle_type IN ('4x4', 'Both')
       AND p.name IN ('Full Body Wash', 'Full Body Service', 'Double Soap', 'Ceramic Wash')
       AND (p.is_deleted = 0 OR p.is_deleted IS NULL)
     GROUP BY p.name
@@ -1933,7 +1935,7 @@ const buildServiceSalesData = async ({ start_date, end_date } = {}) => {
   const [saloonServices] = await pool.query(`
     SELECT
       p.name as service_name,
-      COUNT(s.id) as quantity,
+      COUNT(DISTINCT s.id) as quantity,
       COALESCE(SUM(s.price), 0) as selling_price,
       COALESCE(SUM(s.price - IF(o.discount > 0, o.discount * (s.price / NULLIF(o.total + o.discount, 0)), 0)), 0) as net_price,
       COALESCE(SUM(IF(s.id IS NOT NULL, p.purchase_price, 0)), 0) as cost_price,
@@ -1954,7 +1956,7 @@ const buildServiceSalesData = async ({ start_date, end_date } = {}) => {
   const [fourx4Services] = await pool.query(`
     SELECT
       p.name as service_name,
-      COUNT(s.id) as quantity,
+      COUNT(DISTINCT s.id) as quantity,
       COALESCE(SUM(s.price), 0) as selling_price,
       COALESCE(SUM(s.price - IF(o.discount > 0, o.discount * (s.price / NULLIF(o.total + o.discount, 0)), 0)), 0) as net_price,
       COALESCE(SUM(IF(s.id IS NOT NULL, p.purchase_price, 0)), 0) as cost_price,

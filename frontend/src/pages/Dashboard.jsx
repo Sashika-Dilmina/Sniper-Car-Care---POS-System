@@ -4,6 +4,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, LineChart, Line } from 'recharts';
 import toast from 'react-hot-toast';
 import { useAuth } from '../context/AuthContext';
+import DateFilterPreset from '../components/DateFilterPreset';
 
 const Dashboard = () => {
   const { user } = useAuth();
@@ -19,6 +20,7 @@ const Dashboard = () => {
   };
 
   const [todayDate, setTodayDate] = useState(getTodayDateString());
+  const [datePreset, setDatePreset] = useState('today');
   const [startDate, setStartDate] = useState(getTodayDateString());
   const [endDate, setEndDate] = useState(getTodayDateString());
   const [vipLoading, setVipLoading] = useState(true);
@@ -326,26 +328,15 @@ const Dashboard = () => {
 
       <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 no-print">
         <h1 className="text-3xl font-bold text-gray-800">Dashboard</h1>
-        <div className="flex flex-wrap items-center gap-3 bg-white p-2 border rounded-xl shadow-sm">
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-gray-500 uppercase">From</span>
-            <input
-              type="date"
-              value={startDate}
-              onChange={(e) => setStartDate(e.target.value)}
-              className="px-3 py-1.5 border rounded-lg text-sm bg-gray-50 focus:bg-white outline-none focus:ring-2 focus:ring-primary-500"
-            />
-          </div>
-          <div className="flex items-center gap-2">
-            <span className="text-xs font-semibold text-gray-500 uppercase">To</span>
-            <input
-              type="date"
-              value={endDate}
-              onChange={(e) => setEndDate(e.target.value)}
-              className="px-3 py-1.5 border rounded-lg text-sm bg-gray-50 focus:bg-white outline-none focus:ring-2 focus:ring-primary-500"
-            />
-          </div>
-        </div>
+        <DateFilterPreset
+          compact
+          preset={datePreset}
+          onPresetChange={setDatePreset}
+          startDate={startDate}
+          endDate={endDate}
+          onStartDateChange={setStartDate}
+          onEndDateChange={setEndDate}
+        />
       </div>
 
       {/* Cash Register Session Widget */}
@@ -1005,10 +996,12 @@ const Dashboard = () => {
             )}
             {registerReport && (
               <div className="bg-gray-50 p-4 rounded-lg border text-sm space-y-2 mb-4 text-left">
-                <div className="flex justify-between">
-                  <span className="text-gray-600">Starting Cash:</span>
-                  <span className="font-semibold">AED {registerReport.opening_balance.toFixed(2)}</span>
-                </div>
+                {isAdmin && (
+                  <div className="flex justify-between">
+                    <span className="text-gray-600">Starting Cash:</span>
+                    <span className="font-semibold">AED {registerReport.opening_balance.toFixed(2)}</span>
+                  </div>
+                )}
                 {isAdmin && (
                   <>
                     <div className="flex justify-between">
