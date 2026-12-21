@@ -4,6 +4,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const { sendReson8Message } = require('../services/reson8Service');
 const { formatPhoneNumber, buildFeedbackUrl } = require('../utils/customerLinkUtils');
 const { ensureLoyaltyRow, incrementWashStamp } = require('../utils/loyaltyStamps');
+const { notifyOrderPaid } = require('../services/appleWalletService');
 
 // @desc    Initiate Tap Payment (Create Charge)
 // @route   POST /api/payments/tap/create OR POST /api/public/payments/tap/create
@@ -168,6 +169,8 @@ const handleTapCallback = asyncHandler(async (req, res) => {
 
         await connection.commit();
         connection.release();
+
+        notifyOrderPaid(order_id).catch(() => {});
 
         console.log(`[Tap Callback] Successful payment captured for order ${order_id}`);
         return res.redirect(`${finalRedirectUrl}${finalRedirectUrl.includes('?') ? '&' : '?'}status=success&order_id=${order_id}`);

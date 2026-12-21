@@ -41,4 +41,12 @@ coverage/
 # Archives
 *.tar.gz
 
+# Apple Wallet / SSL Certificates & Private Keys
+backend/certs/
+*.key
+*.p12
+*.cer
+*.certSigningRequest
+
+
 

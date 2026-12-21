@@ -2,6 +2,7 @@ const pool = require('../config/database');
 const asyncHandler = require('../utils/asyncHandler');
 const { sendReson8Message } = require('../services/reson8Service');
 const { buildFeedbackUrl, formatPhoneNumber } = require('../utils/customerLinkUtils');
+const { notifyOrderCompleted } = require('../services/appleWalletService');
 
 // @desc    Get all services
 // @route   GET /api/services
@@ -148,6 +149,7 @@ const updateServiceStatus = asyncHandler(async (req, res) => {
   }
 
   // Sync parent order status if all services are completed
+  let walletDelivered = false;
   if (status === 'completed' && service.order_id) {
     const [uncompletedServices] = await pool.query(
       'SELECT id FROM services WHERE order_id = ? AND status NOT IN ("completed", "cancelled")',
@@ -163,6 +165,12 @@ const updateServiceStatus = asyncHandler(async (req, res) => {
         await awardLoyaltyStampsForOrder(pool, service.order_id);
       } catch (lErr) {
         console.error('[ServiceController] Error awarding loyalty stamps:', lErr.message);
+      }
+      try {
+        const walletRes = await notifyOrderCompleted(service.order_id);
+        walletDelivered = Boolean(walletRes && walletRes.delivered);
+      } catch (wErr) {
+        console.error('[AppleWallet] Service completion push failed:', wErr.message);
       }
     }
   }
@@ -194,11 +202,13 @@ const updateServiceStatus = asyncHandler(async (req, res) => {
       console.log(`🎉 Customer ${service.customer_id} has reached ${newPoints} points and is eligible for a FREE service!`);
     }
 
-    // Send notification (mock)
-    try {
-      await sendServiceCompletionNotification(service, customer, newPoints >= 100);
-    } catch (error) {
-      console.error('Notification sending failed:', error.message);
+    // Send Reson8 SMS only if Apple Wallet notification was not delivered (Hybrid mode)
+    if (!walletDelivered) {
+      try {
+        await sendServiceCompletionNotification(service, customer, newPoints >= 100);
+      } catch (error) {
+        console.error('Notification sending failed:', error.message);
+      }
     }
   }
 

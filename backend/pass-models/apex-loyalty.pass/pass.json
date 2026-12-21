@@ -1,0 +1,17 @@
+{
+  "formatVersion": 1,
+  "passTypeIdentifier": "pass.com.apexcarcare.loyalty",
+  "teamIdentifier": "88GAZM9JS2",
+  "organizationName": "APEX Protection Car Care",
+  "description": "APEX Protection Car Care Loyalty Pass",
+  "foregroundColor": "rgb(255, 255, 255)",
+  "backgroundColor": "rgb(15, 18, 25)",
+  "labelColor": "rgb(239, 68, 68)",
+  "storeCard": {
+    "headerFields": [],
+    "primaryFields": [],
+    "secondaryFields": [],
+    "auxiliaryFields": [],
+    "backFields": []
+  }
+}

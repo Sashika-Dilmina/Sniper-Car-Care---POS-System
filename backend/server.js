@@ -27,6 +27,8 @@ const expenseRoutes = require('./routes/expenseRoutes');
 const creditRoutes = require('./routes/creditRoutes');
 const registerRoutes = require('./routes/registerRoutes');
 const bathaqueRoutes = require('./routes/bathaqueRoutes');
+const appleWalletRoutes = require('./routes/appleWalletRoutes');
+const { ensureAppleWalletTables } = require('./services/appleWalletService');
 const { startFtpServer } = require('./services/ftpServer');
 const { startFileWatcher } = require('./services/anprWatcher');
 const runSoftDeleteMigrations = require('./utils/automaticMigration');
@@ -71,6 +73,7 @@ app.get('/api/health', (req, res) => {
 
 // Public API Routes (no authentication)
 app.use('/api/public', publicRoutes);
+app.use('/api/apple-wallet', appleWalletRoutes);
 app.use('/api/vip', vipBookingRoutes);
 
 // Protected API Routes (require authentication)
@@ -118,6 +121,7 @@ app.listen(PORT, async () => {
   // Run automatic migrations for soft delete columns
   try {
     await runSoftDeleteMigrations();
+    await ensureAppleWalletTables();
   } catch (migErr) {
     console.error('❌ Failed to run soft-delete column migrations:', migErr);
   }

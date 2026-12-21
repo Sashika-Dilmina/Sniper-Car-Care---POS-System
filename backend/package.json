@@ -28,6 +28,7 @@
     "jsonwebtoken": "^9.0.2",
     "moment": "^2.30.1",
     "mysql2": "^3.6.5",
+    "passkit-generator": "^3.7.2",
     "pdfkit": "^0.14.0",
     "sharp": "^0.34.5",
     "stripe": "^14.7.0",

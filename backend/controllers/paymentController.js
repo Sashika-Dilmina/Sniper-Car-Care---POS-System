@@ -4,6 +4,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const { sendReson8Message } = require('../services/reson8Service');
 const { formatPhoneNumber, buildFeedbackUrl } = require('../utils/customerLinkUtils');
 const { getBathaqueLoyalty, redeemBathaqueFreeWash, revokeLoyaltyStampsForOrder } = require('../utils/bathaqueLoyalty');
+const { notifyOrderPaid } = require('../services/appleWalletService');
 
 // @desc    Create payment intent
 // @route   POST /api/payments/create-intent
@@ -308,6 +309,7 @@ const processManualPayment = asyncHandler(async (req, res) => {
 
       await connection.commit();
       connection.release();
+      notifyOrderPaid(order_id).catch(() => {});
       return res.json({
         success: true,
         message: remainingPendingFreeWashes > 0
@@ -466,6 +468,8 @@ const processManualPayment = asyncHandler(async (req, res) => {
 
     await connection.commit();
     connection.release();
+
+    notifyOrderPaid(order_id).catch(() => {});
 
     res.json({ message: 'Manual payment processed successfully' });
   } catch (error) {

@@ -3,6 +3,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const { sendReson8Message } = require('../services/reson8Service');
 const { formatPhoneNumber, buildFeedbackUrl, buildPaymentUrl } = require('../utils/customerLinkUtils');
 const { ensureBathaqueLoyalty, getBathaqueLoyalty, incrementBathaqueStamp, redeemBathaqueFreeWash } = require('../utils/bathaqueLoyalty');
+const { notifyOrderCreated, notifyOrderCompleted } = require('../services/appleWalletService');
 
 // @desc    Get all orders
 // @route   GET /api/orders
@@ -543,6 +544,9 @@ const createOrder = asyncHandler(async (req, res) => {
     await connection.commit();
     connection.release();
 
+    // Non-blocking Apple Wallet check-in notification (updates card status & clears old payment/feedback links)
+    notifyOrderCreated(orderId).catch(() => {});
+
     const [newOrder] = await pool.query('SELECT * FROM orders WHERE id = ?', [orderId]);
 
     res.status(201).json({ message: 'Order created successfully', order: newOrder[0] });
@@ -704,32 +708,47 @@ const updateOrderStatus = asyncHandler(async (req, res) => {
     await connection.commit();
     connection.release();
 
-    // Send SMS notification with Checkout link when service is completed (Done button pressed)
+    // Hybrid notification when service is completed (Done button pressed):
+    // 1) If customer has an active Apple Wallet pass, push Lock Screen notification + dynamic Payment & Feedback links
+    // 2) Otherwise (Android / non-Wallet / push failed), fall back to Reson8 SMS
     if (status === 'completed') {
-      const rawPhone = order.customer_phone;
-      const formattedPhone = formatPhoneNumber(rawPhone);
-
-      if (formattedPhone) {
-        const checkoutUrl = buildPaymentUrl({
-          vehicleType: order.vehicle_type || 'Saloon',
-          plate: order.vehicle_plate,
-          orderId: order.id
-        });
-
-        const checkoutMessage = `شكراً لزيارتك لـ APEX Protection Car Care!\nتم إكمال الخدمة لسيارتك 🚗\nالرجاء إختيار طريقة الدفع وإستكمال العملية عبر الرابط:\n${checkoutUrl}`;
-
-        try {
-          await sendReson8Message({
-            to: formattedPhone,
-            message: checkoutMessage,
-            campaignName: 'ORDER_COMPLETED_CHECKOUT_LINK',
-          });
-          console.log(`[SMS] Checkout link SMS sent to ${formattedPhone} for order ${id}`);
-        } catch (err) {
-          console.error('[SMS] Checkout link SMS failed:', err.message);
+      let walletDelivered = false;
+      try {
+        const walletRes = await notifyOrderCompleted(id);
+        walletDelivered = Boolean(walletRes && walletRes.delivered);
+        if (walletDelivered) {
+          console.log(`[AppleWallet] Completion push delivered to iPhone Wallet for order ${id} — skipping Reson8 SMS.`);
         }
-      } else {
-        console.warn(`[SMS] Skipping checkout SMS for order ${id} – no valid phone number.`);
+      } catch (wErr) {
+        console.error('[AppleWallet] Completion push failed, falling back to Reson8:', wErr.message);
+      }
+
+      if (!walletDelivered) {
+        const rawPhone = order.customer_phone;
+        const formattedPhone = formatPhoneNumber(rawPhone);
+
+        if (formattedPhone) {
+          const checkoutUrl = buildPaymentUrl({
+            vehicleType: order.vehicle_type || 'Saloon',
+            plate: order.vehicle_plate,
+            orderId: order.id
+          });
+
+          const checkoutMessage = `شكراً لزيارتك لـ APEX Protection Car Care!\nتم إكمال الخدمة لسيارتك 🚗\nالرجاء إختيار طريقة الدفع وإستكمال العملية عبر الرابط:\n${checkoutUrl}`;
+
+          try {
+            await sendReson8Message({
+              to: formattedPhone,
+              message: checkoutMessage,
+              campaignName: 'ORDER_COMPLETED_CHECKOUT_LINK',
+            });
+            console.log(`[SMS] Checkout link SMS sent to ${formattedPhone} for order ${id}`);
+          } catch (err) {
+            console.error('[SMS] Checkout link SMS failed:', err.message);
+          }
+        } else {
+          console.warn(`[SMS] Skipping checkout SMS for order ${id} – no valid phone number.`);
+        }
       }
     }
 
