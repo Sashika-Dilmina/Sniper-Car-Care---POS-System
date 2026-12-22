@@ -14,6 +14,11 @@ const PASS_TYPE_ID = process.env.APPLE_PASS_TYPE_ID || 'pass.com.apexcarcare.loy
 const TEAM_ID = process.env.APPLE_TEAM_ID || '88GAZM9JS2';
 const WEB_SERVICE_URL = (process.env.APPLE_WALLET_WEB_SERVICE_URL || 'https://snipercarcare.com/api/apple-wallet').replace(/\/$/, '');
 
+const DEFAULT_LATITUDE = 25.29929442461139;
+const DEFAULT_LONGITUDE = 55.416691102676076;
+const DEFAULT_MAX_DISTANCE = 300;
+const DEFAULT_RELEVANT_TEXT = "🚗 You're near APEX Protection Car Care! Drop in today for a showroom shine & special offers!";
+
 let tablesEnsured = false;
 
 function hasCertificates() {
@@ -54,10 +59,98 @@ async function ensureAppleWalletTables() {
       ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
     `);
 
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS apple_wallet_settings (
+        id INT PRIMARY KEY DEFAULT 1,
+        location_enabled TINYINT(1) NOT NULL DEFAULT 1,
+        latitude DOUBLE NOT NULL DEFAULT 25.29929442461139,
+        longitude DOUBLE NOT NULL DEFAULT 55.416691102676076,
+        max_distance INT NOT NULL DEFAULT 300,
+        relevant_text VARCHAR(255) NOT NULL,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+      ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+    `);
+
+    const [settingRows] = await pool.query('SELECT id FROM apple_wallet_settings WHERE id = 1');
+    if (settingRows.length === 0) {
+      await pool.query(
+        'INSERT INTO apple_wallet_settings (id, location_enabled, latitude, longitude, max_distance, relevant_text) VALUES (1, 1, ?, ?, ?, ?)',
+        [DEFAULT_LATITUDE, DEFAULT_LONGITUDE, DEFAULT_MAX_DISTANCE, DEFAULT_RELEVANT_TEXT]
+      );
+    }
+
     tablesEnsured = true;
   } catch (err) {
     console.error('[AppleWallet] Failed to ensure tables:', err.message);
   }
+}
+
+async function getWalletSettings() {
+  await ensureAppleWalletTables();
+  try {
+    const [rows] = await pool.query('SELECT * FROM apple_wallet_settings WHERE id = 1');
+    if (rows.length > 0) {
+      return {
+        location_enabled: Boolean(rows[0].location_enabled),
+        latitude: Number(rows[0].latitude),
+        longitude: Number(rows[0].longitude),
+        max_distance: Number(rows[0].max_distance) || DEFAULT_MAX_DISTANCE,
+        relevant_text: rows[0].relevant_text || DEFAULT_RELEVANT_TEXT,
+        updated_at: rows[0].updated_at,
+      };
+    }
+  } catch (err) {
+    console.error('[AppleWallet] Error loading settings:', err.message);
+  }
+  return {
+    location_enabled: true,
+    latitude: DEFAULT_LATITUDE,
+    longitude: DEFAULT_LONGITUDE,
+    max_distance: DEFAULT_MAX_DISTANCE,
+    relevant_text: DEFAULT_RELEVANT_TEXT,
+  };
+}
+
+async function updateWalletSettings({ location_enabled, latitude, longitude, max_distance, relevant_text }) {
+  await ensureAppleWalletTables();
+  const current = await getWalletSettings();
+
+  const nextEnabled = location_enabled !== undefined ? (location_enabled ? 1 : 0) : (current.location_enabled ? 1 : 0);
+  const nextLat = latitude !== undefined && !isNaN(Number(latitude)) ? Number(latitude) : current.latitude;
+  const nextLng = longitude !== undefined && !isNaN(Number(longitude)) ? Number(longitude) : current.longitude;
+  const nextDist = max_distance !== undefined && !isNaN(Number(max_distance))
+    ? Math.min(1000, Math.max(50, parseInt(max_distance, 10)))
+    : current.max_distance;
+  const nextText = (relevant_text !== undefined && String(relevant_text).trim())
+    ? String(relevant_text).trim().slice(0, 250)
+    : current.relevant_text;
+
+  await pool.query(
+    `UPDATE apple_wallet_settings
+     SET location_enabled = ?, latitude = ?, longitude = ?, max_distance = ?, relevant_text = ?, updated_at = CURRENT_TIMESTAMP
+     WHERE id = 1`,
+    [nextEnabled, nextLat, nextLng, nextDist, nextText]
+  );
+
+  // Mark all passes as updated and push silent refresh to all registered iPhone Wallet passes
+  await pool.query('UPDATE apple_wallet_passes SET updated_at = CURRENT_TIMESTAMP');
+
+  const [regs] = await pool.query(
+    'SELECT DISTINCT serial_number FROM apple_wallet_registrations WHERE pass_type_identifier = ?',
+    [PASS_TYPE_ID]
+  );
+
+  let pushedDevices = 0;
+  for (const row of regs) {
+    const res = await pushUpdateToBathaqueDevices(row.serial_number);
+    if (res && res.successCount) pushedDevices += res.successCount;
+  }
+
+  return {
+    settings: await getWalletSettings(),
+    registeredPasses: regs.length,
+    pushedDevices,
+  };
 }
 
 async function ensureWalletPassRecord(bathaqueId) {
@@ -152,6 +245,21 @@ async function generatePassBuffer(bathaqueId) {
     ? `${pendingFree} Pending Free Wash${pendingFree > 1 ? 'es' : ''}`
     : `${5 - cycleStamps} more to FREE wash`;
 
+  const walletSettings = await getWalletSettings();
+
+  const passProps = {
+    serialNumber: cleanId,
+    authenticationToken: passRecord.auth_token,
+    webServiceURL: WEB_SERVICE_URL,
+    passTypeIdentifier: PASS_TYPE_ID,
+    teamIdentifier: TEAM_ID,
+    organizationName: 'APEX Protection Car Care',
+    description: 'APEX Protection Car Care Loyalty Pass',
+  };
+  if (walletSettings.location_enabled && walletSettings.max_distance) {
+    passProps.maxDistance = walletSettings.max_distance;
+  }
+
   const pass = await PKPass.from(
     {
       model: MODEL_DIR,
@@ -161,15 +269,7 @@ async function generatePassBuffer(bathaqueId) {
         signerKey: fs.readFileSync(path.join(CERT_DIR, 'signerKey.key')),
       },
     },
-    {
-      serialNumber: cleanId,
-      authenticationToken: passRecord.auth_token,
-      webServiceURL: WEB_SERVICE_URL,
-      passTypeIdentifier: PASS_TYPE_ID,
-      teamIdentifier: TEAM_ID,
-      organizationName: 'APEX Protection Car Care',
-      description: 'APEX Protection Car Care Loyalty Pass',
-    }
+    passProps
   );
 
   pass.setBarcodes({
@@ -178,6 +278,19 @@ async function generatePassBuffer(bathaqueId) {
     messageEncoding: 'iso-8859-1',
     altText: cleanId,
   });
+
+  // Location-based Lock Screen offer alert (Geofencing near APEX Protection Car Care)
+  if (
+    walletSettings.location_enabled &&
+    !isNaN(walletSettings.latitude) &&
+    !isNaN(walletSettings.longitude)
+  ) {
+    pass.setLocations({
+      latitude: walletSettings.latitude,
+      longitude: walletSettings.longitude,
+      relevantText: walletSettings.relevant_text || DEFAULT_RELEVANT_TEXT,
+    });
+  }
 
   // Front of card fields
   pass.headerFields.push({
@@ -524,6 +637,8 @@ module.exports = {
   TEAM_ID,
   hasCertificates,
   ensureAppleWalletTables,
+  getWalletSettings,
+  updateWalletSettings,
   ensureWalletPassRecord,
   verifyPassAuthToken,
   generatePassBuffer,

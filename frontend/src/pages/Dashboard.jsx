@@ -41,6 +41,59 @@ const Dashboard = () => {
   const [registerNotes, setRegisterNotes] = useState('');
   const [registerCloseError, setRegisterCloseError] = useState('');
 
+  // Apple Wallet Location Offer Alert State (Admin Only)
+  const [showWalletLocationPanel, setShowWalletLocationPanel] = useState(false);
+  const [walletSettings, setWalletSettings] = useState({
+    location_enabled: true,
+    latitude: '25.29929442461139',
+    longitude: '55.416691102676076',
+    max_distance: 300,
+    relevant_text: "🚗 You're near APEX Protection Car Care! Drop in today for a showroom shine & special offers!",
+  });
+  const [walletStats, setWalletStats] = useState({ registered_devices: 0, registered_passes: 0 });
+  const [savingWalletSettings, setSavingWalletSettings] = useState(false);
+
+  const fetchWalletSettings = async () => {
+    if (!isAdmin) return;
+    try {
+      const resp = await axios.get('/api/apple-wallet/settings');
+      if (resp.data?.success && resp.data.settings) {
+        setWalletSettings({
+          location_enabled: Boolean(resp.data.settings.location_enabled),
+          latitude: String(resp.data.settings.latitude ?? ''),
+          longitude: String(resp.data.settings.longitude ?? ''),
+          max_distance: resp.data.settings.max_distance || 300,
+          relevant_text: resp.data.settings.relevant_text || '',
+        });
+        if (resp.data.stats) setWalletStats(resp.data.stats);
+      }
+    } catch (err) {
+      console.warn('Could not load Apple Wallet settings:', err.message);
+    }
+  };
+
+  const handleSaveWalletSettings = async (e) => {
+    e.preventDefault();
+    setSavingWalletSettings(true);
+    try {
+      const resp = await axios.put('/api/apple-wallet/settings', {
+        location_enabled: walletSettings.location_enabled,
+        latitude: parseFloat(walletSettings.latitude),
+        longitude: parseFloat(walletSettings.longitude),
+        max_distance: parseInt(walletSettings.max_distance, 10) || 300,
+        relevant_text: walletSettings.relevant_text,
+      });
+      if (resp.data?.success) {
+        toast.success(resp.data.message || 'Apple Wallet location offer updated!');
+        fetchWalletSettings();
+      }
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update Apple Wallet location offer');
+    } finally {
+      setSavingWalletSettings(false);
+    }
+  };
+
   const fetchRegisterStatus = async () => {
     try {
       const response = await axios.get('/api/registers/active');
@@ -160,6 +213,7 @@ const Dashboard = () => {
     fetchRegisterStatus();
     if (isAdmin) {
       fetchCompletedServices();
+      fetchWalletSettings();
     }
 
     const interval = setInterval(() => {
@@ -378,6 +432,111 @@ const Dashboard = () => {
               )}
             </div>
           </div>
+        </div>
+      )}
+
+      {/* Apple Wallet Nearby Location Offer Alert (Admin Only) */}
+      {isAdmin && (
+        <div className="bg-white p-4 rounded-lg shadow border-l-4 border-gray-900 no-print">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <span className="text-xl">📍</span>
+              <div>
+                <h2 className="text-sm font-bold text-gray-900 flex items-center gap-2">
+                  Apple Wallet Nearby Offer Alert
+                  <span className={`px-2 py-0.5 text-[10px] font-bold uppercase rounded-full ${walletSettings.location_enabled ? 'bg-green-100 text-green-800' : 'bg-gray-200 text-gray-600'}`}>
+                    {walletSettings.location_enabled ? 'Active' : 'Off'}
+                  </span>
+                </h2>
+                <p className="text-xs text-gray-500">
+                  Shows your offer message on customers' iPhone Lock Screen when near APEX Protection Car Care · <strong>{walletStats.registered_devices}</strong> active iPhone(s)
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowWalletLocationPanel((prev) => !prev)}
+              className="px-3.5 py-1.5 bg-gray-900 hover:bg-gray-800 text-white text-xs font-bold rounded-lg transition self-start sm:self-center"
+            >
+              {showWalletLocationPanel ? 'Hide Settings' : 'Edit Offer Message'}
+            </button>
+          </div>
+
+          {showWalletLocationPanel && (
+            <form onSubmit={handleSaveWalletSettings} className="mt-4 pt-4 border-t border-gray-100 space-y-3">
+              <div className="flex items-center gap-2">
+                <input
+                  id="wallet-loc-enabled"
+                  type="checkbox"
+                  checked={walletSettings.location_enabled}
+                  onChange={(e) => setWalletSettings({ ...walletSettings, location_enabled: e.target.checked })}
+                  className="h-4 w-4 text-primary-600 rounded"
+                />
+                <label htmlFor="wallet-loc-enabled" className="text-sm font-semibold text-gray-800">
+                  Enable Lock Screen Offer Alert when customer is near our service center
+                </label>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold uppercase text-gray-600 mb-1">
+                  Lock Screen Offer Message (Shown on iPhone)
+                </label>
+                <input
+                  type="text"
+                  required
+                  maxLength={250}
+                  value={walletSettings.relevant_text}
+                  onChange={(e) => setWalletSettings({ ...walletSettings, relevant_text: e.target.value })}
+                  placeholder="e.g. 🚗 Special Offer Today at APEX Protection Car Care! Drop in for a wash!"
+                  className="w-full px-3 py-2 border rounded-lg text-sm focus:ring-2 focus:ring-primary-500 outline-none"
+                />
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-600 mb-1">Latitude</label>
+                  <input
+                    type="text"
+                    required
+                    value={walletSettings.latitude}
+                    onChange={(e) => setWalletSettings({ ...walletSettings, latitude: e.target.value })}
+                    className="w-full px-3 py-2 border rounded-lg text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-600 mb-1">Longitude</label>
+                  <input
+                    type="text"
+                    required
+                    value={walletSettings.longitude}
+                    onChange={(e) => setWalletSettings({ ...walletSettings, longitude: e.target.value })}
+                    className="w-full px-3 py-2 border rounded-lg text-xs font-mono"
+                  />
+                </div>
+                <div>
+                  <label className="block text-xs font-bold uppercase text-gray-600 mb-1">Radius (Meters)</label>
+                  <input
+                    type="number"
+                    min="50"
+                    max="1000"
+                    value={walletSettings.max_distance}
+                    onChange={(e) => setWalletSettings({ ...walletSettings, max_distance: e.target.value })}
+                    className="w-full px-3 py-2 border rounded-lg text-xs font-mono"
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="submit"
+                  disabled={savingWalletSettings}
+                  className="px-4 py-2 bg-primary-600 hover:bg-primary-700 text-white text-xs font-bold rounded-lg transition disabled:opacity-50"
+                >
+                  {savingWalletSettings ? 'Saving & Updating Passes...' : 'Save & Update All Wallet Cards'}
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       )}
 

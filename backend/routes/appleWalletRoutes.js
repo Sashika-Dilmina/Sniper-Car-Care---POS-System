@@ -1,5 +1,6 @@
 const express = require('express');
 const router = express.Router();
+const { protect, authorize } = require('../middleware/auth');
 const {
   downloadWalletPass,
   registerDevice,
@@ -7,7 +8,13 @@ const {
   getRegistrationsForDevice,
   getLatestPass,
   logWalletErrors,
+  getSettings,
+  saveSettings,
 } = require('../controllers/appleWalletController');
+
+// Admin location offer alert settings
+router.get('/settings', protect, authorize('admin'), getSettings);
+router.put('/settings', protect, authorize('admin'), saveSettings);
 
 // Public customer download route
 router.get('/download/:bathaqueId', downloadWalletPass);

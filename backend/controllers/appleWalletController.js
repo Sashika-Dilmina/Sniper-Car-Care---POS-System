@@ -4,6 +4,8 @@ const {
   PASS_TYPE_ID,
   hasCertificates,
   ensureAppleWalletTables,
+  getWalletSettings,
+  updateWalletSettings,
   verifyPassAuthToken,
   generatePassBuffer,
 } = require('../services/appleWalletService');
@@ -180,6 +182,45 @@ const logWalletErrors = asyncHandler(async (req, res) => {
   return res.status(200).send('OK');
 });
 
+// @desc    Admin: Get Apple Wallet location alert settings & active device count
+// @route   GET /api/apple-wallet/settings
+// @access  Private (Admin)
+const getSettings = asyncHandler(async (req, res) => {
+  await ensureAppleWalletTables();
+  const settings = await getWalletSettings();
+  const [countRows] = await pool.query(
+    'SELECT COUNT(*) AS device_count, COUNT(DISTINCT serial_number) AS pass_count FROM apple_wallet_registrations WHERE pass_type_identifier = ?',
+    [PASS_TYPE_ID]
+  );
+  res.json({
+    success: true,
+    settings,
+    stats: {
+      registered_devices: Number(countRows[0]?.device_count || 0),
+      registered_passes: Number(countRows[0]?.pass_count || 0),
+    },
+  });
+});
+
+// @desc    Admin: Update Apple Wallet location offer alert & push refresh to all registered passes
+// @route   PUT /api/apple-wallet/settings
+// @access  Private (Admin)
+const saveSettings = asyncHandler(async (req, res) => {
+  const { location_enabled, latitude, longitude, max_distance, relevant_text } = req.body || {};
+  const result = await updateWalletSettings({
+    location_enabled,
+    latitude,
+    longitude,
+    max_distance,
+    relevant_text,
+  });
+  res.json({
+    success: true,
+    message: `Location offer saved! Updated ${result.pushedDevices} active iPhone Wallet device(s).`,
+    ...result,
+  });
+});
+
 module.exports = {
   downloadWalletPass,
   registerDevice,
@@ -187,4 +228,6 @@ module.exports = {
   getRegistrationsForDevice,
   getLatestPass,
   logWalletErrors,
+  getSettings,
+  saveSettings,
 };
