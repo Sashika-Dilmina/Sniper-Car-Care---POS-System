@@ -9,6 +9,7 @@ const { buildFeedbackUrl, buildPaymentUrl } = require('../utils/customerLinkUtil
 
 const CERT_DIR = path.join(__dirname, '../certs/apple-wallet');
 const MODEL_DIR = path.join(__dirname, '../pass-models/apex-loyalty.pass');
+const STRIPS_DIR = path.join(__dirname, '../pass-models/strips');
 
 const PASS_TYPE_ID = process.env.APPLE_PASS_TYPE_ID || 'pass.com.apexcarcare.loyalty';
 const TEAM_ID = process.env.APPLE_TEAM_ID || '88GAZM9JS2';
@@ -240,11 +241,6 @@ async function generatePassBuffer(bathaqueId) {
   const vehiclePlate = primaryCustomer?.vehicle_plate || 'Registered Member';
   const vehicleCountText = customers.length > 1 ? `${vehiclePlate} (+${customers.length - 1})` : vehiclePlate;
 
-  const headerValue = pendingFree > 0 ? `FREE READY (${cycleStamps}/5)` : `${cycleStamps} / 5`;
-  const freeWashText = pendingFree > 0
-    ? `${pendingFree} Pending Free Wash${pendingFree > 1 ? 'es' : ''}`
-    : `${5 - cycleStamps} more to FREE wash`;
-
   const walletSettings = await getWalletSettings();
 
   const passProps = {
@@ -292,42 +288,49 @@ async function generatePassBuffer(bathaqueId) {
     });
   }
 
-  // Front of card fields
-  pass.headerFields.push({
-    key: 'stamps',
-    label: 'WASH STAMPS',
-    value: headerValue,
-  });
+  // Attach dynamic visual Car Wash progress strip (5 car slots that color in per wash)
+  const clampedCycle = Math.max(0, Math.min(4, cycleStamps));
+  const stripVariant = pendingFree > 0
+    ? (clampedCycle === 0 ? 'stamps-5' : `free-${clampedCycle}`)
+    : `stamps-${clampedCycle}`;
 
-  pass.primaryFields.push({
-    key: 'memberName',
-    label: 'MEMBER',
-    value: customerName,
-  });
+  for (const suffix of ['', '@2x', '@3x']) {
+    const filePath = path.join(STRIPS_DIR, `${stripVariant}${suffix}.png`);
+    if (fs.existsSync(filePath)) {
+      pass.addBuffer(`strip${suffix}.png`, fs.readFileSync(filePath));
+    }
+  }
+
+  // Front of card fields (no primaryFields so the visual car strip in the middle is completely clear)
+  if (pendingFree > 0) {
+    pass.headerFields.push({
+      key: 'reward',
+      label: 'FREE WASH',
+      value: `${pendingFree} READY`,
+    });
+  } else {
+    pass.headerFields.push({
+      key: 'status',
+      label: 'STATUS',
+      value: passRecord.latest_status || 'Active Member',
+    });
+  }
 
   pass.secondaryFields.push(
     {
-      key: 'bathaqueId',
-      label: 'LOYALTY ID',
-      value: cleanId,
+      key: 'memberName',
+      label: 'MEMBER',
+      value: customerName,
     },
     {
       key: 'vehicle',
       label: 'VEHICLE',
       value: vehicleCountText,
-    }
-  );
-
-  pass.auxiliaryFields.push(
-    {
-      key: 'freeWash',
-      label: 'REWARDS',
-      value: freeWashText,
     },
     {
-      key: 'status',
-      label: 'STATUS',
-      value: passRecord.latest_status || 'Active Member',
+      key: 'bathaqueId',
+      label: 'LOYALTY ID',
+      value: cleanId,
     }
   );
 
