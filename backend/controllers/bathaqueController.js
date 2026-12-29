@@ -377,7 +377,12 @@ const getBathaqueDashboardReports = asyncHandler(async (req, res) => {
     [prevPeriodVisitsRows],
     [oneTimeInactiveRows],
     [oneStampAwayRows],
-    [regularHistoryRows]
+    [regularHistoryRows],
+    [dailySeriesRows],
+    [topCustomersRows],
+    [funnelRows],
+    [topProductsRows],
+    [loyaltyRevRows]
   ] = await Promise.all([
     // Total distinct Bathaque clients
     pool.query(`
@@ -530,7 +535,147 @@ const getBathaqueDashboardReports = asyncHandler(async (req, res) => {
       GROUP BY COALESCE(o.bathaque_id, c.bathaque_id)
       HAVING total_visits >= 3 AND days_since_last >= 14
       ORDER BY days_since_last DESC
-    `)
+    `),
+    // Daily visits & revenue over the selected days window
+    pool.query(`
+      SELECT
+        DATE_FORMAT(o.created_at, '%Y-%m-%d') AS day_key,
+        COUNT(DISTINCT o.id) AS visits,
+        COALESCE(SUM(CASE WHEN o.payment_status = 'paid' THEN o.total ELSE 0 END), 0) AS revenue
+      FROM orders o
+      LEFT JOIN customers c ON o.customer_id = c.id
+      WHERE COALESCE(o.bathaque_id, c.bathaque_id) IS NOT NULL
+        AND TRIM(COALESCE(o.bathaque_id, c.bathaque_id)) != ''
+        AND (o.is_deleted = 0 OR o.is_deleted IS NULL)
+        AND o.status != 'cancelled'
+        AND o.created_at >= DATE_SUB(CURDATE(), INTERVAL ? DAY)
+      GROUP BY DATE_FORMAT(o.created_at, '%Y-%m-%d')
+      ORDER BY day_key ASC
+    `, [days - 1]),
+    // Top Customers Leaderboard (by visits & rewards)
+    pool.query(`
+      SELECT
+        c.bathaque_id,
+        MIN(c.id) AS customer_id,
+        SUBSTRING_INDEX(GROUP_CONCAT(c.name ORDER BY c.id ASC SEPARATOR '|||'), '|||', 1) AS name,
+        GREATEST(
+          COALESCE(MAX(bl.total_washes), 0),
+          COALESCE(MAX(os.order_visits), 0)
+        ) AS visits,
+        GREATEST(
+          COALESCE(MAX(bl.free_washes_earned), 0),
+          FLOOR(COALESCE(MAX(bl.wash_stamps), 0) / 5) + COALESCE(MAX(bl.free_washes_redeemed), 0)
+        ) AS rewards
+      FROM customers c
+      LEFT JOIN bathaque_loyalty bl ON c.bathaque_id = bl.bathaque_id
+      LEFT JOIN (
+        SELECT
+          COALESCE(o.bathaque_id, c2.bathaque_id) AS bathaque_id,
+          COUNT(DISTINCT o.id) AS order_visits
+        FROM orders o
+        LEFT JOIN customers c2 ON o.customer_id = c2.id
+        WHERE COALESCE(o.bathaque_id, c2.bathaque_id) IS NOT NULL
+          AND TRIM(COALESCE(o.bathaque_id, c2.bathaque_id)) != ''
+          AND (o.is_deleted = 0 OR o.is_deleted IS NULL)
+          AND o.status != 'cancelled'
+        GROUP BY COALESCE(o.bathaque_id, c2.bathaque_id)
+      ) os ON os.bathaque_id = c.bathaque_id
+      WHERE c.bathaque_id IS NOT NULL
+        AND TRIM(c.bathaque_id) != ''
+        AND (c.is_deleted = 0 OR c.is_deleted IS NULL)
+      GROUP BY c.bathaque_id
+      ORDER BY visits DESC, rewards DESC
+      LIMIT 6
+    `),
+    // Customer Conversion Funnel (Signup -> 1+ Stamp -> 50% (3+) -> Reward Earned)
+    pool.query(`
+      SELECT
+        COUNT(*) AS signup,
+        SUM(CASE WHEN wash_stamps >= 1 OR total_washes >= 1 THEN 1 ELSE 0 END) AS one_plus_stamp,
+        SUM(CASE WHEN wash_stamps >= 3 OR total_washes >= 3 THEN 1 ELSE 0 END) AS halfway,
+        SUM(CASE WHEN free_washes_earned >= 1 OR wash_stamps >= 5 THEN 1 ELSE 0 END) AS reward
+      FROM (
+        SELECT
+          c.bathaque_id,
+          COALESCE(MAX(bl.wash_stamps), 0) AS wash_stamps,
+          COALESCE(MAX(bl.total_washes), 0) AS total_washes,
+          COALESCE(MAX(bl.free_washes_earned), 0) AS free_washes_earned
+        FROM customers c
+        LEFT JOIN bathaque_loyalty bl ON c.bathaque_id = bl.bathaque_id
+        WHERE c.bathaque_id IS NOT NULL
+          AND TRIM(c.bathaque_id) != ''
+          AND (c.is_deleted = 0 OR c.is_deleted IS NULL)
+        GROUP BY c.bathaque_id
+      ) members
+    `),
+    // Top Products & Services bought by Bathaque members in last N days
+    pool.query(`
+      SELECT item_name AS name, SUM(qty) AS count, SUM(rev) AS revenue
+      FROM (
+        SELECT
+          p.name AS item_name,
+          SUM(oi.quantity) AS qty,
+          SUM(oi.quantity * oi.price) AS rev
+        FROM order_items oi
+        JOIN orders o ON oi.order_id = o.id
+        LEFT JOIN customers c ON o.customer_id = c.id
+        JOIN products p ON oi.product_id = p.id
+        WHERE COALESCE(o.bathaque_id, c.bathaque_id) IS NOT NULL
+          AND TRIM(COALESCE(o.bathaque_id, c.bathaque_id)) != ''
+          AND (o.is_deleted = 0 OR o.is_deleted IS NULL)
+          AND o.status != 'cancelled'
+          AND o.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
+        GROUP BY p.name
+        UNION ALL
+        SELECT
+          s.service_name AS item_name,
+          COUNT(*) AS qty,
+          SUM(COALESCE(s.price, 0)) AS rev
+        FROM services s
+        JOIN orders o ON s.order_id = o.id
+        LEFT JOIN customers c ON o.customer_id = c.id
+        WHERE COALESCE(o.bathaque_id, c.bathaque_id) IS NOT NULL
+          AND TRIM(COALESCE(o.bathaque_id, c.bathaque_id)) != ''
+          AND (o.is_deleted = 0 OR o.is_deleted IS NULL)
+          AND o.status != 'cancelled'
+          AND o.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
+          AND NOT EXISTS (
+            SELECT 1 FROM order_items oi2 WHERE oi2.order_id = o.id
+          )
+        GROUP BY s.service_name
+      ) combined
+      WHERE item_name IS NOT NULL AND TRIM(item_name) != ''
+      GROUP BY item_name
+      ORDER BY count DESC, revenue DESC
+      LIMIT 6
+    `, [days, days]),
+    // Loyalty Revenue split (Product sales vs Service/Wash revenue in last N days)
+    pool.query(`
+      SELECT
+        COALESCE(SUM(CASE WHEN o.payment_status = 'paid' THEN o.total ELSE 0 END), 0) AS total_revenue,
+        COALESCE((
+          SELECT SUM(oi.quantity * oi.price)
+          FROM order_items oi
+          JOIN products p ON oi.product_id = p.id
+          JOIN orders o2 ON oi.order_id = o2.id
+          LEFT JOIN customers c2 ON o2.customer_id = c2.id
+          WHERE COALESCE(o2.bathaque_id, c2.bathaque_id) IS NOT NULL
+            AND TRIM(COALESCE(o2.bathaque_id, c2.bathaque_id)) != ''
+            AND (o2.is_deleted = 0 OR o2.is_deleted IS NULL)
+            AND o2.status != 'cancelled'
+            AND o2.payment_status = 'paid'
+            AND o2.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
+            AND LOWER(COALESCE(p.category, '')) NOT LIKE '%service%'
+            AND LOWER(COALESCE(p.category, '')) != 'vip'
+        ), 0) AS product_sales
+      FROM orders o
+      LEFT JOIN customers c ON o.customer_id = c.id
+      WHERE COALESCE(o.bathaque_id, c.bathaque_id) IS NOT NULL
+        AND TRIM(COALESCE(o.bathaque_id, c.bathaque_id)) != ''
+        AND (o.is_deleted = 0 OR o.is_deleted IS NULL)
+        AND o.status != 'cancelled'
+        AND o.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
+    `, [days, days])
   ]);
 
   // Apple wallet registered count
@@ -626,6 +771,42 @@ const getBathaqueDashboardReports = asyncHandler(async (req, res) => {
     }
   }
 
+  // Build complete zero-filled daily time series for Customer Visits & Revenue Over Time
+  const dailyMap = new Map();
+  for (const r of dailySeriesRows) {
+    dailyMap.set(r.day_key, {
+      visits: Number(r.visits) || 0,
+      revenue: parseFloat(r.revenue || 0)
+    });
+  }
+  const customerVisitsSeries = [];
+  const revenueOverTimeSeries = [];
+  const todayDate = new Date();
+  for (let i = days - 1; i >= 0; i--) {
+    const dt = new Date(todayDate);
+    dt.setDate(todayDate.getDate() - i);
+    const yyyy = dt.getFullYear();
+    const mm = String(dt.getMonth() + 1).padStart(2, '0');
+    const dd = String(dt.getDate()).padStart(2, '0');
+    const key = `${yyyy}-${mm}-${dd}`;
+    const shortLabel = dt.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+    const entry = dailyMap.get(key) || { visits: 0, revenue: 0 };
+    customerVisitsSeries.push({ date: key, label: shortLabel, visits: entry.visits });
+    revenueOverTimeSeries.push({ date: key, label: shortLabel, revenue: entry.revenue });
+  }
+
+  const funnelRow = funnelRows[0] || {};
+  const customerFunnel = [
+    { stage: 'Signup', count: Number(funnelRow.signup) || 0 },
+    { stage: '1+ Stamp', count: Number(funnelRow.one_plus_stamp) || 0 },
+    { stage: '50% (3+)', count: Number(funnelRow.halfway) || 0 },
+    { stage: 'Reward', count: Number(funnelRow.reward) || 0 }
+  ];
+
+  const totalLoyaltyRev = parseFloat(loyaltyRevRows[0]?.total_revenue || 0);
+  const productSalesRev = parseFloat(loyaltyRevRows[0]?.product_sales || 0);
+  const serviceWashRev = Math.max(0, totalLoyaltyRev - productSalesRev);
+
   res.json({
     success: true,
     days,
@@ -657,7 +838,28 @@ const getBathaqueDashboardReports = asyncHandler(async (req, res) => {
     overdue_regulars: {
       count: overdueRegulars.length,
       customers: overdueRegulars.slice(0, 50)
-    }
+    },
+    customer_visits: customerVisitsSeries,
+    top_customers: topCustomersRows.map((r, idx) => ({
+      rank: idx + 1,
+      bathaque_id: r.bathaque_id,
+      customer_id: r.customer_id,
+      name: r.name || 'APEX Member',
+      visits: Number(r.visits) || 0,
+      rewards: Number(r.rewards) || 0
+    })),
+    customer_funnel: customerFunnel,
+    top_products: topProductsRows.map(r => ({
+      name: r.name,
+      count: Number(r.count) || 0,
+      revenue: parseFloat(r.revenue || 0)
+    })),
+    loyalty_revenue: {
+      total_revenue: totalLoyaltyRev,
+      product_sales: productSalesRev,
+      service_revenue: serviceWashRev
+    },
+    revenue_over_time: revenueOverTimeSeries
   });
 });
 

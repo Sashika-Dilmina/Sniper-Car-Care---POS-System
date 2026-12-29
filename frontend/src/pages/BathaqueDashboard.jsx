@@ -2,6 +2,15 @@ import { useState, useEffect, useCallback } from 'react';
 import { Link } from 'react-router-dom';
 import axios from '../config/axios';
 import toast from 'react-hot-toast';
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+} from 'recharts';
 
 const getInitials = (name) => {
   if (!name) return 'AP';
@@ -979,6 +988,20 @@ const BathaqueDashboard = () => {
                       ))
                     )}
                   </div>
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter('one_away');
+                        setCardFilter('all');
+                        setPage(1);
+                        setActiveTab('customers');
+                      }}
+                      className="text-xs font-extrabold text-red-600 hover:text-red-700 hover:underline transition"
+                    >
+                      Show all ({reportData.one_stamp_away.count}) in Customers →
+                    </button>
+                  </div>
                 </div>
 
                 {/* Overdue Regular Customers */}
@@ -998,7 +1021,7 @@ const BathaqueDashboard = () => {
                     </span>
                   </div>
 
-                  <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto pr-1">
+                  <div className="divide-y divide-slate-100 max-h-80 overflow-y-auto pr-1 flex-1">
                     {reportData.overdue_regulars.customers.length === 0 ? (
                       <div className="py-10 text-center text-xs font-semibold text-slate-400">
                         All regular Bathaque customers are visiting on schedule!
@@ -1026,6 +1049,404 @@ const BathaqueDashboard = () => {
                           </Link>
                         </div>
                       ))
+                    )}
+                  </div>
+                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStatusFilter('inactive');
+                        setCardFilter('all');
+                        setPage(1);
+                        setActiveTab('customers');
+                      }}
+                      className="text-xs font-extrabold text-sky-600 hover:text-sky-700 hover:underline transition"
+                    >
+                      Show inactive in Customers →
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              {/* ============================================================= */}
+              {/* ADVANCED ANALYTICS ROW 1: Visits, Top Customers, Funnel       */}
+              {/* ============================================================= */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* 1. Customer Visits Area Chart */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col">
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                      <span className="w-8 h-8 rounded-xl bg-red-50 text-red-600 flex items-center justify-center">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                        </svg>
+                      </span>
+                      Customer Visits
+                    </h3>
+                    <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-100 border border-slate-200">
+                      {[30, 60, 90].map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => setReportDays(d)}
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-extrabold transition ${
+                            reportDays === d
+                              ? 'bg-red-600 text-white shadow-sm'
+                              : 'text-slate-500 hover:text-slate-900'
+                          }`}
+                        >
+                          {d}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="h-56 w-full mt-auto">
+                    {(reportData.customer_visits || []).some((pt) => pt.visits > 0) ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={reportData.customer_visits} margin={{ top: 8, right: 8, left: -24, bottom: 0 }}>
+                          <defs>
+                            <linearGradient id="apexVisitsGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#dc2626" stopOpacity={0.35} />
+                              <stop offset="95%" stopColor="#dc2626" stopOpacity={0.02} />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                          <XAxis
+                            dataKey="label"
+                            tick={{ fontSize: 10, fill: '#94a3b8', fontWeight: 600 }}
+                            tickLine={false}
+                            axisLine={false}
+                            minTickGap={22}
+                          />
+                          <YAxis
+                            allowDecimals={false}
+                            tick={{ fontSize: 10, fill: '#94a3b8', fontWeight: 600 }}
+                            tickLine={false}
+                            axisLine={false}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: '#0f172a',
+                              border: 'none',
+                              borderRadius: '12px',
+                              color: '#fff',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                            }}
+                            formatter={(value) => [`${value} visit(s)`, 'Visits']}
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="visits"
+                            stroke="#dc2626"
+                            strokeWidth={2.5}
+                            fillOpacity={1}
+                            fill="url(#apexVisitsGrad)"
+                            activeDot={{ r: 5, fill: '#dc2626', stroke: '#fff', strokeWidth: 2 }}
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="h-full flex flex-col items-center justify-center text-slate-400 text-xs font-semibold">
+                        <span>No Bathaque visits recorded in the last {reportDays} days</span>
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* 2. Top Customers VIP Leaderboard */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                      <span className="w-8 h-8 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center text-base">
+                        🏆
+                      </span>
+                      Top Customers
+                    </h3>
+                    <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">Leaderboard</span>
+                  </div>
+
+                  <div className="grid grid-cols-12 text-[10px] font-extrabold uppercase tracking-wider text-slate-400 pb-2 border-b border-slate-100">
+                    <span className="col-span-7">Customer</span>
+                    <span className="col-span-2 text-center">Visits</span>
+                    <span className="col-span-3 text-right">Rewards</span>
+                  </div>
+
+                  <div className="divide-y divide-slate-100 flex-1 overflow-y-auto max-h-56">
+                    {(reportData.top_customers || []).length === 0 ? (
+                      <div className="h-44 flex items-center justify-center text-xs font-semibold text-slate-400">
+                        No top customers yet
+                      </div>
+                    ) : (
+                      reportData.top_customers.map((tc) => {
+                        const medalClass =
+                          tc.rank === 1
+                            ? 'bg-amber-400 text-slate-950 shadow-amber-400/40'
+                            : tc.rank === 2
+                            ? 'bg-slate-300 text-slate-800'
+                            : tc.rank === 3
+                            ? 'bg-orange-400 text-white'
+                            : 'bg-slate-100 text-slate-500';
+                        return (
+                          <Link
+                            key={tc.bathaque_id}
+                            to={`/customers/${tc.customer_id}`}
+                            className="grid grid-cols-12 items-center py-2.5 hover:bg-slate-50 rounded-lg px-1 transition group"
+                          >
+                            <div className="col-span-7 flex items-center gap-2.5 min-w-0">
+                              <span className={`w-6 h-6 rounded-full text-[11px] font-black flex items-center justify-center shrink-0 shadow-sm ${medalClass}`}>
+                                {tc.rank}
+                              </span>
+                              <div className={`w-8 h-8 rounded-full bg-gradient-to-br ${getAvatarGradient(tc.bathaque_id)} text-white text-[11px] font-extrabold flex items-center justify-center shrink-0`}>
+                                {getInitials(tc.name)}
+                              </div>
+                              <span className="text-xs font-bold text-slate-800 group-hover:text-red-600 truncate transition">
+                                {tc.name}
+                              </span>
+                            </div>
+                            <div className="col-span-2 text-center font-black text-sm text-slate-900">
+                              {tc.visits}
+                            </div>
+                            <div className="col-span-3 flex justify-end">
+                              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-sky-50 border border-sky-200 text-sky-700 text-xs font-extrabold">
+                                🎁 {tc.rewards}
+                              </span>
+                            </div>
+                          </Link>
+                        );
+                      })
+                    )}
+                  </div>
+                </div>
+
+                {/* 3. Customer Conversion Funnel */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                      <span className="w-8 h-8 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6" />
+                        </svg>
+                      </span>
+                      Customer Funnel
+                    </h3>
+                    <span className="text-[11px] font-bold text-slate-400">Conversion</span>
+                  </div>
+
+                  <div className="space-y-4 my-auto">
+                    {(() => {
+                      const funnel = reportData.customer_funnel || [];
+                      const maxVal = Math.max(1, ...funnel.map((f) => f.count));
+                      const barStyles = [
+                        'from-slate-800 to-slate-950',
+                        'from-red-500 to-rose-600',
+                        'from-sky-500 to-blue-600',
+                        'from-amber-400 to-orange-500',
+                      ];
+                      return funnel.map((step, idx) => {
+                        const pct = Math.round((step.count / maxVal) * 100);
+                        return (
+                          <div key={step.stage} className="space-y-1.5">
+                            <div className="flex items-center justify-between text-xs">
+                              <span className="font-bold text-slate-700">{step.stage}</span>
+                              <div className="flex items-center gap-2">
+                                <span className="font-black text-slate-900">{step.count}</span>
+                                <span className="text-[10px] font-bold text-slate-400 w-9 text-right">{pct}%</span>
+                              </div>
+                            </div>
+                            <div className="w-full h-3.5 rounded-full bg-slate-100 overflow-hidden">
+                              <div
+                                className={`h-full rounded-full bg-gradient-to-r ${barStyles[idx % barStyles.length]} transition-all duration-700`}
+                                style={{ width: `${Math.max(step.count > 0 ? 6 : 0, pct)}%` }}
+                              />
+                            </div>
+                          </div>
+                        );
+                      });
+                    })()}
+                  </div>
+                </div>
+              </div>
+
+              {/* ============================================================= */}
+              {/* ADVANCED ANALYTICS ROW 2: Top Products, Loyalty Rev, Rev Time */}
+              {/* ============================================================= */}
+              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                {/* 4. Top Products & Services */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                      <span className="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M16 11V7a4 4 0 00-8 0v4M5 9h14l1 12H4L5 9z" />
+                        </svg>
+                      </span>
+                      Top Products &amp; Services
+                    </h3>
+                    <span className="text-[11px] font-bold text-slate-400">Last {reportDays}d</span>
+                  </div>
+
+                  <div className="space-y-3.5 flex-1 flex flex-col justify-center">
+                    {(reportData.top_products || []).length === 0 ? (
+                      <div className="py-12 text-center text-xs font-semibold text-slate-400">
+                        No products or services recorded in the last {reportDays} days
+                      </div>
+                    ) : (
+                      (() => {
+                        const maxQty = Math.max(1, ...reportData.top_products.map((p) => p.count));
+                        return reportData.top_products.map((prod, idx) => {
+                          const w = Math.max(8, Math.round((prod.count / maxQty) * 100));
+                          return (
+                            <div key={prod.name + idx} className="space-y-1">
+                              <div className="flex items-center justify-between text-xs gap-2">
+                                <span className="font-bold text-slate-800 truncate">{prod.name}</span>
+                                <span className="font-extrabold text-slate-900 shrink-0">
+                                  {prod.count}× <span className="text-slate-400 font-semibold">(AED {prod.revenue.toFixed(0)})</span>
+                                </span>
+                              </div>
+                              <div className="w-full h-3 rounded-full bg-slate-100 overflow-hidden">
+                                <div
+                                  className="h-full rounded-full bg-gradient-to-r from-red-600 to-rose-400 transition-all duration-700"
+                                  style={{ width: `${w}%` }}
+                                />
+                              </div>
+                            </div>
+                          );
+                        });
+                      })()
+                    )}
+                  </div>
+                </div>
+
+                {/* 5. Loyalty Revenue Breakdown */}
+                <div className="bg-gradient-to-br from-slate-950 via-slate-900 to-slate-950 rounded-2xl border border-slate-800 p-6 text-white shadow-lg flex flex-col justify-between">
+                  <div className="flex items-center justify-between gap-2 mb-4">
+                    <h3 className="text-base font-black text-white flex items-center gap-2">
+                      <span className="w-8 h-8 rounded-xl bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                        </svg>
+                      </span>
+                      Loyalty Revenue
+                    </h3>
+                    <div className="inline-flex items-center p-0.5 rounded-lg bg-slate-800 border border-slate-700">
+                      {[30, 60, 90].map((d) => (
+                        <button
+                          key={d}
+                          type="button"
+                          onClick={() => setReportDays(d)}
+                          className={`px-2 py-0.5 rounded-md text-[11px] font-extrabold transition ${
+                            reportDays === d
+                              ? 'bg-emerald-500 text-slate-950'
+                              : 'text-slate-400 hover:text-white'
+                          }`}
+                        >
+                          {d}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {/* Total Loyalty Revenue */}
+                    <div className="p-4 rounded-xl bg-white/5 border border-white/10">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
+                        Total Loyalty Revenue ({reportDays}d)
+                      </p>
+                      <div className="mt-1 flex items-baseline gap-1.5">
+                        <span className="text-3xl font-black text-white">
+                          {(reportData.loyalty_revenue?.total_revenue || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}
+                        </span>
+                        <span className="text-xs font-bold text-emerald-400">AED</span>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-2 gap-3">
+                      <div className="p-3.5 rounded-xl bg-sky-500/10 border border-sky-500/20">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-sky-300">Product Sales</p>
+                        <p className="text-lg font-black text-white mt-1">
+                          {(reportData.loyalty_revenue?.product_sales || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}{' '}
+                          <span className="text-[10px] text-sky-300">AED</span>
+                        </p>
+                        <p className="text-[10px] text-slate-400 mt-0.5">Retail product items</p>
+                      </div>
+
+                      <div className="p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/20">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-300">Service / Wash</p>
+                        <p className="text-lg font-black text-white mt-1">
+                          {(reportData.loyalty_revenue?.service_revenue || 0).toLocaleString('en-US', { maximumFractionDigits: 2 })}{' '}
+                          <span className="text-[10px] text-emerald-300">AED</span>
+                        </p>
+                        <p className="text-[10px] text-slate-400 mt-0.5">Loyalty wash orders</p>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* 6. Revenue Over Time Area Chart */}
+                <div className="bg-white rounded-2xl border border-slate-200 p-6 shadow-sm flex flex-col">
+                  <div className="flex items-center justify-between mb-4">
+                    <h3 className="text-base font-black text-slate-900 flex items-center gap-2">
+                      <span className="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a1 1 0 01-1 1H5a1 1 0 01-1-1V4z" />
+                        </svg>
+                      </span>
+                      Revenue Over Time
+                    </h3>
+                    <span className="text-[11px] font-bold text-slate-400">AED / Day</span>
+                  </div>
+
+                  <div className="h-56 w-full mt-auto">
+                    {(reportData.revenue_over_time || []).some((pt) => pt.revenue > 0) ? (
+                      <ResponsiveContainer width="100%" height="100%">
+                        <AreaChart data={reportData.revenue_over_time} margin={{ top: 8, right: 8, left: -14, bottom: 0 }}>
+                          <defs>
+                            <linearGradient id="apexRevGrad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="5%" stopColor="#0284c7" stopOpacity={0.35} />
+                              <stop offset="95%" stopColor="#10b981" stopOpacity={0.02} />
+                            </linearGradient>
+                          </defs>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                          <XAxis
+                            dataKey="label"
+                            tick={{ fontSize: 10, fill: '#94a3b8', fontWeight: 600 }}
+                            tickLine={false}
+                            axisLine={false}
+                            minTickGap={22}
+                          />
+                          <YAxis
+                            tick={{ fontSize: 10, fill: '#94a3b8', fontWeight: 600 }}
+                            tickLine={false}
+                            axisLine={false}
+                          />
+                          <Tooltip
+                            contentStyle={{
+                              backgroundColor: '#0f172a',
+                              border: 'none',
+                              borderRadius: '12px',
+                              color: '#fff',
+                              fontSize: '12px',
+                              fontWeight: 700,
+                            }}
+                            formatter={(value) => [`AED ${Number(value).toFixed(2)}`, 'Revenue']}
+                          />
+                          <Area
+                            type="monotone"
+                            dataKey="revenue"
+                            stroke="#0284c7"
+                            strokeWidth={2.5}
+                            fillOpacity={1}
+                            fill="url(#apexRevGrad)"
+                            activeDot={{ r: 5, fill: '#0284c7', stroke: '#fff', strokeWidth: 2 }}
+                          />
+                        </AreaChart>
+                      </ResponsiveContainer>
+                    ) : (
+                      <div className="h-full flex flex-col items-center justify-center text-slate-400 text-xs font-semibold bg-slate-50/70 rounded-xl border border-dashed border-slate-200">
+                        <span>No paid loyalty revenue in the last {reportDays} days</span>
+                      </div>
                     )}
                   </div>
                 </div>
