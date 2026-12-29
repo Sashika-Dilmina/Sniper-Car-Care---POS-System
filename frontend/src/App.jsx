@@ -25,6 +25,7 @@ import Expenses from './pages/Expenses';
 import Credits from './pages/Credits';
 import Feedback from './pages/Feedback';
 import MobileScanner from './pages/MobileScanner';
+import BathaqueDashboard from './pages/BathaqueDashboard';
 
 function App() {
   return (
@@ -51,6 +52,14 @@ function App() {
           >
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<Dashboard />} />
+            <Route
+              path="bathaque-dashboard"
+              element={
+                <AdminRoute>
+                  <BathaqueDashboard />
+                </AdminRoute>
+              }
+            />
             <Route path="sales" element={<Sales />} />
             <Route path="customers" element={<Customers />} />
             <Route path="customers/:id" element={<CustomerDetail />} />
