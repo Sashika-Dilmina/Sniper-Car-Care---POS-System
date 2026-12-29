@@ -430,21 +430,34 @@ const getBathaqueDashboardReports = asyncHandler(async (req, res) => {
     // Returning customers in current period (last N days)
     pool.query(`
       SELECT
-        COALESCE(o.bathaque_id, c.bathaque_id) AS bathaque_id,
-        COUNT(DISTINCT o.id) AS visits_in_period,
-        (SELECT COUNT(*) FROM orders o2
-         LEFT JOIN customers c2 ON o2.customer_id = c2.id
-         WHERE COALESCE(o2.bathaque_id, c2.bathaque_id) = COALESCE(o.bathaque_id, c.bathaque_id)
-           AND (o2.is_deleted = 0 OR o2.is_deleted IS NULL)
-           AND o2.status != 'cancelled') AS lifetime_visits
-      FROM orders o
-      LEFT JOIN customers c ON o.customer_id = c.id
-      WHERE COALESCE(o.bathaque_id, c.bathaque_id) IS NOT NULL
-        AND TRIM(COALESCE(o.bathaque_id, c.bathaque_id)) != ''
-        AND (o.is_deleted = 0 OR o.is_deleted IS NULL)
-        AND o.status != 'cancelled'
-        AND o.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
-      GROUP BY COALESCE(o.bathaque_id, c.bathaque_id)
+        p.bathaque_id,
+        p.visits_in_period,
+        COALESCE(lt.lifetime_visits, p.visits_in_period) AS lifetime_visits
+      FROM (
+        SELECT
+          COALESCE(o.bathaque_id, c.bathaque_id) AS bathaque_id,
+          COUNT(DISTINCT o.id) AS visits_in_period
+        FROM orders o
+        LEFT JOIN customers c ON o.customer_id = c.id
+        WHERE COALESCE(o.bathaque_id, c.bathaque_id) IS NOT NULL
+          AND TRIM(COALESCE(o.bathaque_id, c.bathaque_id)) != ''
+          AND (o.is_deleted = 0 OR o.is_deleted IS NULL)
+          AND o.status != 'cancelled'
+          AND o.created_at >= DATE_SUB(NOW(), INTERVAL ? DAY)
+        GROUP BY COALESCE(o.bathaque_id, c.bathaque_id)
+      ) p
+      LEFT JOIN (
+        SELECT
+          COALESCE(o2.bathaque_id, c2.bathaque_id) AS bathaque_id,
+          COUNT(DISTINCT o2.id) AS lifetime_visits
+        FROM orders o2
+        LEFT JOIN customers c2 ON o2.customer_id = c2.id
+        WHERE COALESCE(o2.bathaque_id, c2.bathaque_id) IS NOT NULL
+          AND TRIM(COALESCE(o2.bathaque_id, c2.bathaque_id)) != ''
+          AND (o2.is_deleted = 0 OR o2.is_deleted IS NULL)
+          AND o2.status != 'cancelled'
+        GROUP BY COALESCE(o2.bathaque_id, c2.bathaque_id)
+      ) lt ON lt.bathaque_id = p.bathaque_id
     `, [days]),
     // Returning customers in previous period (N to 2N days ago)
     pool.query(`
