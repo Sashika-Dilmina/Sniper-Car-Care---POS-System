@@ -82,6 +82,103 @@ const BathaqueDashboard = () => {
   const [lastUpdated, setLastUpdated] = useState(null);
   const [isRefreshing, setIsRefreshing] = useState(false);
 
+  // Business Location (Apple Wallet Geofence) modal state
+  const [showLocationModal, setShowLocationModal] = useState(false);
+  const [locationLoading, setLocationLoading] = useState(false);
+  const [locationSaving, setLocationSaving] = useState(false);
+  const [walletStats, setWalletStats] = useState({ registered_devices: 0, registered_passes: 0 });
+  const [locForm, setLocForm] = useState({
+    location_enabled: true,
+    location_name: 'APEX Protection Car Care',
+    location_address: 'S113 - Hay Tiraf - Sharjah - United Arab Emirates',
+    latitude: '25.058722',
+    longitude: '56.340324',
+    max_distance: 100,
+    relevant_text: "🚗 You're near APEX Protection Car Care! Drop in today for a showroom shine & special offers!",
+  });
+  const [geoSearch, setGeoSearch] = useState('');
+  const [geoResults, setGeoResults] = useState([]);
+  const [geoSearching, setGeoSearching] = useState(false);
+
+  const openLocationModal = async () => {
+    setShowLocationModal(true);
+    setLocationLoading(true);
+    setGeoSearch('');
+    setGeoResults([]);
+    try {
+      const res = await axios.get('/api/apple-wallet/settings');
+      if (res.data?.settings) {
+        const s = res.data.settings;
+        setLocForm({
+          location_enabled: Boolean(s.location_enabled),
+          location_name: s.location_name || 'APEX Protection Car Care',
+          location_address: s.location_address || 'S113 - Hay Tiraf - Sharjah - United Arab Emirates',
+          latitude: String(s.latitude ?? 25.058722),
+          longitude: String(s.longitude ?? 56.340324),
+          max_distance: Number(s.max_distance) || 100,
+          relevant_text: s.relevant_text || '',
+        });
+      }
+      if (res.data?.stats) {
+        setWalletStats(res.data.stats);
+      }
+    } catch (err) {
+      console.error('Failed to load Apple Wallet location settings:', err);
+      toast.error('Failed to load location settings');
+    } finally {
+      setLocationLoading(false);
+    }
+  };
+
+  const handleGeoSearch = async () => {
+    const q = geoSearch.trim();
+    if (!q) return;
+    setGeoSearching(true);
+    try {
+      const resp = await fetch(
+        `https://nominatim.openstreetmap.org/search?format=json&limit=5&q=${encodeURIComponent(q)}`,
+        { headers: { Accept: 'application/json' } }
+      );
+      const data = await resp.json();
+      setGeoResults(Array.isArray(data) ? data : []);
+      if (!data || data.length === 0) {
+        toast.error('No matching places found — try a broader address or enter coordinates directly.');
+      }
+    } catch (err) {
+      toast.error('Address search failed. You can enter Latitude & Longitude directly.');
+    } finally {
+      setGeoSearching(false);
+    }
+  };
+
+  const handleSaveLocation = async (e) => {
+    e.preventDefault();
+    const lat = parseFloat(locForm.latitude);
+    const lng = parseFloat(locForm.longitude);
+    if (isNaN(lat) || isNaN(lng)) {
+      toast.error('Please enter valid Latitude and Longitude numbers');
+      return;
+    }
+    setLocationSaving(true);
+    try {
+      const res = await axios.put('/api/apple-wallet/settings', {
+        location_enabled: locForm.location_enabled,
+        location_name: locForm.location_name,
+        location_address: locForm.location_address,
+        latitude: lat,
+        longitude: lng,
+        max_distance: parseInt(locForm.max_distance, 10) || 100,
+        relevant_text: locForm.relevant_text,
+      });
+      toast.success(res.data?.message || 'Business location saved & pushed to all Apple Wallet passes!');
+      setShowLocationModal(false);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to save location settings');
+    } finally {
+      setLocationSaving(false);
+    }
+  };
+
   const fetchCustomers = useCallback(async ({ silent = false } = {}) => {
     if (!silent) setCustLoading(true);
     else setIsRefreshing(true);
@@ -339,8 +436,22 @@ const BathaqueDashboard = () => {
             </p>
           </div>
 
-          {/* Animated Tab Switcher */}
-          <div className="inline-flex items-center p-1.5 rounded-2xl bg-slate-800/80 border border-slate-700/70 backdrop-blur-md self-start lg:self-auto shadow-inner">
+          {/* Animated Tab Switcher + Business Location Button */}
+          <div className="flex flex-wrap items-center gap-3 self-start lg:self-auto">
+            <button
+              type="button"
+              onClick={openLocationModal}
+              className="group inline-flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-slate-800/90 hover:bg-amber-500 text-amber-300 hover:text-slate-950 border border-amber-500/40 hover:border-amber-400 text-xs font-extrabold shadow-md hover:-translate-y-0.5 active:scale-95 transition-all duration-200"
+              title="Configure Apple Wallet 100m nearby location notification"
+            >
+              <svg className="w-4 h-4 transition-transform group-hover:scale-110" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+              </svg>
+              <span>Business Location</span>
+            </button>
+
+            <div className="inline-flex items-center p-1.5 rounded-2xl bg-slate-800/80 border border-slate-700/70 backdrop-blur-md shadow-inner">
             <button
               type="button"
               onClick={() => setActiveTab('customers')}
@@ -379,6 +490,7 @@ const BathaqueDashboard = () => {
               </svg>
               <span>Reports</span>
             </button>
+          </div>
           </div>
         </div>
       </div>
@@ -1576,6 +1688,209 @@ const BathaqueDashboard = () => {
                 ))
               )}
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* ================================================================= */}
+      {/* BUSINESS LOCATION (APPLE WALLET GEOFENCE) MODAL                    */}
+      {/* ================================================================= */}
+      {showLocationModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-950/70 backdrop-blur-sm p-4">
+          <div className="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div className="px-6 py-4 bg-gradient-to-r from-slate-950 via-slate-900 to-slate-950 text-white flex items-center justify-between">
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="text-amber-400">📍</span>
+                  <h3 className="text-base font-black">Business Location Alert (Apple Wallet)</h3>
+                </div>
+                <p className="text-xs text-slate-400 mt-0.5">
+                  Customers receive a Lock Screen alert when within range ({walletStats.registered_devices} active iPhone{walletStats.registered_devices === 1 ? '' : 's'}).
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowLocationModal(false)}
+                className="w-8 h-8 rounded-lg bg-slate-800 hover:bg-red-600 text-slate-300 hover:text-white flex items-center justify-center transition"
+              >
+                ✕
+              </button>
+            </div>
+
+            {locationLoading ? (
+              <div className="p-10 text-center text-sm font-semibold text-slate-400">
+                Loading location settings...
+              </div>
+            ) : (
+              <form onSubmit={handleSaveLocation} className="p-6 space-y-4 overflow-y-auto">
+                {/* Search Business Name or Address */}
+                <div>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1.5">
+                    Search for business name or address
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      value={geoSearch}
+                      onChange={(e) => setGeoSearch(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          handleGeoSearch();
+                        }
+                      }}
+                      placeholder="e.g. S113 Hay Tiraf Sharjah, Kalba..."
+                      className="flex-1 px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-red-500 focus:ring-2 focus:ring-red-500/20 outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={handleGeoSearch}
+                      disabled={geoSearching}
+                      className="px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-sky-600 text-white text-xs font-bold transition active:scale-95 disabled:opacity-50"
+                    >
+                      {geoSearching ? 'Searching...' : 'Search'}
+                    </button>
+                  </div>
+                  {geoResults.length > 0 && (
+                    <div className="mt-2 rounded-xl border border-slate-200 bg-slate-50 divide-y divide-slate-200 max-h-40 overflow-y-auto">
+                      {geoResults.map((place) => (
+                        <button
+                          key={place.place_id}
+                          type="button"
+                          onClick={() => {
+                            setLocForm((prev) => ({
+                              ...prev,
+                              location_address: place.display_name.slice(0, 220),
+                              latitude: Number(place.lat).toFixed(6),
+                              longitude: Number(place.lon).toFixed(6),
+                            }));
+                            setGeoResults([]);
+                            toast.success('Location selected! Click Save & Push to update all Apple Wallet cards.');
+                          }}
+                          className="w-full text-left px-3.5 py-2.5 hover:bg-sky-50 transition text-xs"
+                        >
+                          <p className="font-bold text-slate-800 line-clamp-1">{place.display_name}</p>
+                          <p className="text-[11px] font-mono text-slate-500 mt-0.5">
+                            {Number(place.lat).toFixed(6)}, {Number(place.lon).toFixed(6)}
+                          </p>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                {/* Active Toggle & Location Name */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                      Location Name
+                    </label>
+                    <input
+                      type="text"
+                      value={locForm.location_name}
+                      onChange={(e) => setLocForm({ ...locForm, location_name: e.target.value })}
+                      className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-sky-500 outline-none"
+                    />
+                  </div>
+                  <div className="flex items-end">
+                    <label className="w-full flex items-center justify-between px-3.5 py-2 rounded-xl border border-slate-200 bg-slate-50 cursor-pointer">
+                      <span className="text-xs font-bold text-slate-700">Location Alert Active</span>
+                      <input
+                        type="checkbox"
+                        checked={locForm.location_enabled}
+                        onChange={(e) => setLocForm({ ...locForm, location_enabled: e.target.checked })}
+                        className="w-4 h-4 accent-red-600 rounded"
+                      />
+                    </label>
+                  </div>
+                </div>
+
+                {/* Full Address */}
+                <div>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                    Address
+                  </label>
+                  <input
+                    type="text"
+                    value={locForm.location_address}
+                    onChange={(e) => setLocForm({ ...locForm, location_address: e.target.value })}
+                    className="w-full px-3.5 py-2 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-sky-500 outline-none"
+                  />
+                </div>
+
+                {/* Coordinates + Range */}
+                <div className="grid grid-cols-3 gap-3">
+                  <div>
+                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                      Latitude
+                    </label>
+                    <input
+                      type="text"
+                      value={locForm.latitude}
+                      onChange={(e) => setLocForm({ ...locForm, latitude: e.target.value })}
+                      className="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-sky-500 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                      Longitude
+                    </label>
+                    <input
+                      type="text"
+                      value={locForm.longitude}
+                      onChange={(e) => setLocForm({ ...locForm, longitude: e.target.value })}
+                      className="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-sky-500 outline-none"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                      Range (meters)
+                    </label>
+                    <input
+                      type="number"
+                      min={50}
+                      max={1000}
+                      value={locForm.max_distance}
+                      onChange={(e) => setLocForm({ ...locForm, max_distance: e.target.value })}
+                      className="w-full px-3 py-2 text-sm font-mono bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-sky-500 outline-none"
+                    />
+                  </div>
+                </div>
+
+                {/* Notification Message */}
+                <div>
+                  <label className="block text-xs font-extrabold uppercase tracking-wider text-slate-500 mb-1">
+                    Nearby Lock Screen Offer Message
+                  </label>
+                  <textarea
+                    rows={3}
+                    maxLength={250}
+                    value={locForm.relevant_text}
+                    onChange={(e) => setLocForm({ ...locForm, relevant_text: e.target.value })}
+                    className="w-full px-3.5 py-2.5 text-sm bg-slate-50 border border-slate-200 rounded-xl focus:bg-white focus:border-red-500 outline-none resize-none"
+                    placeholder="Message shown on iPhone Lock Screen when near your center..."
+                  />
+                </div>
+
+                {/* Actions */}
+                <div className="pt-2 flex items-center justify-end gap-2.5 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setShowLocationModal(false)}
+                    className="px-4 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold transition"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={locationSaving}
+                    className="px-5 py-2.5 rounded-xl bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-700 hover:to-rose-700 text-white text-xs font-extrabold shadow-md shadow-red-600/30 hover:-translate-y-0.5 active:scale-95 transition-all disabled:opacity-60"
+                  >
+                    {locationSaving ? 'Saving & Pushing...' : '📍 Save & Push to All Wallet Cards'}
+                  </button>
+                </div>
+              </form>
+            )}
           </div>
         </div>
       )}

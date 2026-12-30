@@ -206,9 +206,11 @@ const getSettings = asyncHandler(async (req, res) => {
 // @route   PUT /api/apple-wallet/settings
 // @access  Private (Admin)
 const saveSettings = asyncHandler(async (req, res) => {
-  const { location_enabled, latitude, longitude, max_distance, relevant_text } = req.body || {};
+  const { location_enabled, location_name, location_address, latitude, longitude, max_distance, relevant_text } = req.body || {};
   const result = await updateWalletSettings({
     location_enabled,
+    location_name,
+    location_address,
     latitude,
     longitude,
     max_distance,
