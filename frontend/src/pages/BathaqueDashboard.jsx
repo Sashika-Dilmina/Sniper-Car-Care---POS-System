@@ -78,8 +78,13 @@ const BathaqueDashboard = () => {
   const [activities, setActivities] = useState([]);
   const [activityLoading, setActivityLoading] = useState(false);
 
-  const fetchCustomers = useCallback(async () => {
-    setCustLoading(true);
+  // Live auto-refresh state
+  const [lastUpdated, setLastUpdated] = useState(null);
+  const [isRefreshing, setIsRefreshing] = useState(false);
+
+  const fetchCustomers = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) setCustLoading(true);
+    else setIsRefreshing(true);
     try {
       const res = await axios.get('/api/bathaque/dashboard/customers', {
         params: {
@@ -99,42 +104,49 @@ const BathaqueDashboard = () => {
       });
       setTotalPages(res.data.totalPages || 1);
       setTotalCount(res.data.total || 0);
+      setLastUpdated(new Date());
     } catch (err) {
       console.error('Failed to load Bathaque customers:', err);
-      toast.error('Failed to load Bathaque customers');
+      if (!silent) toast.error('Failed to load Bathaque customers');
     } finally {
-      setCustLoading(false);
+      if (!silent) setCustLoading(false);
+      else setIsRefreshing(false);
     }
   }, [search, cardFilter, statusFilter, page]);
 
-  const fetchReports = useCallback(async (days) => {
-    setReportLoading(true);
+  const fetchReports = useCallback(async (days, { silent = false } = {}) => {
+    if (!silent) setReportLoading(true);
+    else setIsRefreshing(true);
     try {
       const res = await axios.get('/api/bathaque/dashboard/reports', {
         params: { days },
       });
       setReportData(res.data);
+      setLastUpdated(new Date());
     } catch (err) {
       console.error('Failed to load Bathaque reports:', err);
-      toast.error('Failed to load Bathaque reports');
+      if (!silent) toast.error('Failed to load Bathaque reports');
     } finally {
-      setReportLoading(false);
+      if (!silent) setReportLoading(false);
+      else setIsRefreshing(false);
     }
   }, []);
 
-  const fetchActivityLog = async () => {
-    setShowActivityModal(true);
-    setActivityLoading(true);
+  const fetchActivityLog = useCallback(async ({ silent = false } = {}) => {
+    if (!silent) {
+      setShowActivityModal(true);
+      setActivityLoading(true);
+    }
     try {
       const res = await axios.get('/api/bathaque/dashboard/activity');
       setActivities(res.data.activities || []);
     } catch (err) {
       console.error('Failed to load activity log:', err);
-      toast.error('Failed to load Bathaque activity log');
+      if (!silent) toast.error('Failed to load Bathaque activity log');
     } finally {
-      setActivityLoading(false);
+      if (!silent) setActivityLoading(false);
     }
-  };
+  }, []);
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -148,6 +160,34 @@ const BathaqueDashboard = () => {
       fetchReports(reportDays);
     }
   }, [activeTab, reportDays, fetchReports]);
+
+  // Silent real-time auto-polling every 10 seconds (pauses when browser tab is hidden)
+  useEffect(() => {
+    const runLiveSync = () => {
+      if (document.visibilityState !== 'visible') return;
+      if (activeTab === 'customers') {
+        fetchCustomers({ silent: true });
+      } else if (activeTab === 'reports') {
+        fetchReports(reportDays, { silent: true });
+      }
+      if (showActivityModal) {
+        fetchActivityLog({ silent: true });
+      }
+    };
+
+    const intervalId = setInterval(runLiveSync, 10000);
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        runLiveSync();
+      }
+    };
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+
+    return () => {
+      clearInterval(intervalId);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [activeTab, reportDays, showActivityModal, fetchCustomers, fetchReports, fetchActivityLog]);
 
   const handleExportCustomersCsv = async () => {
     setExportingCsv(true);
@@ -273,9 +313,23 @@ const BathaqueDashboard = () => {
 
         <div className="relative flex flex-col lg:flex-row lg:items-center lg:justify-between gap-5">
           <div>
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-red-300 text-xs font-bold tracking-wider uppercase mb-2.5">
-              <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
-              APEX Protection Car Care • Loyalty Intelligence
+            <div className="flex flex-wrap items-center gap-2 mb-2.5">
+              <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/15 border border-red-500/30 text-red-300 text-xs font-bold tracking-wider uppercase">
+                <span className="w-2 h-2 rounded-full bg-red-500 animate-pulse" />
+                APEX Protection Car Care • Loyalty Intelligence
+              </div>
+              <div
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-[11px] font-bold"
+                title="Auto-updates live every 10 seconds"
+              >
+                <span className={`w-2 h-2 rounded-full bg-emerald-400 ${isRefreshing ? 'animate-ping' : 'animate-pulse'}`} />
+                <span>LIVE</span>
+                {lastUpdated && (
+                  <span className="text-emerald-200/80 font-mono text-[10px]">
+                    • {lastUpdated.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' })}
+                  </span>
+                )}
+              </div>
             </div>
             <h1 className="text-2xl sm:text-3xl font-black tracking-tight text-white">
               Bathaque Dashboard
